@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRightIcon } from "@phosphor-icons/react";
 
 import { formatINR } from "@/lib/calculations";
 import { cn } from "@/lib/utils";
@@ -15,10 +15,10 @@ export function CashFlowFunnel({
   remaining: number;
 }) {
   const stages = [
-    { label: "Income", value: income, color: "var(--chart-1)" },
-    { label: "Expenses", value: expenses, color: "var(--negative)" },
-    { label: "Investments", value: investments, color: "var(--chart-4)" },
-    { label: "Remaining", value: remaining, color: remaining >= 0 ? "var(--positive)" : "var(--negative)" },
+    { label: "Income", value: income, color: "var(--wl-color-chart-1)" },
+    { label: "Expenses", value: expenses, color: "var(--wl-color-chart-5)" },
+    { label: "Investments", value: investments, color: "var(--wl-color-chart-4)" },
+    { label: "Remaining", value: remaining, color: remaining >= 0 ? "var(--wl-color-chart-6)" : "var(--wl-color-chart-5)" },
   ];
   const max = Math.max(income, 1);
 
@@ -29,7 +29,7 @@ export function CashFlowFunnel({
           <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
             <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: s.color }} />
             {s.label}
-            {i < stages.length - 1 && <ArrowRight className="ml-auto size-3.5 text-muted-foreground/50" />}
+            {i < stages.length - 1 && <ArrowRightIcon className="ml-auto size-3.5 text-muted-foreground/50" />}
           </div>
           <p
             className={cn(

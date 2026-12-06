@@ -2,24 +2,41 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { BankIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { Morph } from "cube-motion/react";
 
 import { MobileBottomSheet } from "./bottom-sheet";
-import { MobileFieldRow } from "./field-row";
 import { MobileListPicker } from "./list-picker";
 import { MobileDiscardSheet, useDiscardGuard, useIsDirty } from "./discard-guard";
+import { Button, ChipGroup, Field, SegmentedControl, SelectField, TextInput } from "./ui";
+import { DetailRows } from "@/components/wealth-investments/shared";
 import { ASSET_CLASS_LABEL, isUnitBasedAssetClass } from "@/lib/investment-selectors";
-import { formatCurrency, formatINR } from "@/lib/calculations";
+import { formatCurrency, formatINR, formatPercent } from "@/lib/calculations";
 import { AccountIcon } from "@/components/finance/account-icon";
 import { useAppStore } from "@/lib/store";
 import type { AssetClass, Currency, Investment } from "@/lib/types";
 
-const ASSET_CLASSES = Object.keys(ASSET_CLASS_LABEL) as AssetClass[];
+// Chip order follows the Figma sheet (Mutual fund, Stocks, Gold, PPF/EPF, FD …),
+// then the remaining classes the data model supports.
+const ASSET_CLASS_ORDER: AssetClass[] = ["mutual_fund", "equity", "gold", "ppf", "epf", "fd", "etf", "bonds", "crypto"];
+const CHIP_LABEL: Record<AssetClass, string> = {
+  mutual_fund: "Mutual fund",
+  equity: "Stocks",
+  gold: "Gold",
+  ppf: "PPF",
+  epf: "EPF",
+  fd: "FD",
+  etf: "ETF",
+  bonds: "Bonds",
+  crypto: "Crypto",
+};
 const CURRENCIES: { value: Currency; label: string }[] = [
   { value: "INR", label: "₹ INR" },
   { value: "USD", label: "$ USD" },
 ];
+
+const numeric = (v: string) => v.replace(/[^0-9.]/g, "");
 
 interface MobileAddInvestmentSheetProps {
   open: boolean;
@@ -34,14 +51,17 @@ export function MobileAddInvestmentSheet({ open, onOpenChange, editInvestment }:
   const addInvestment = useAppStore((s) => s.addInvestment);
   const updateInvestment = useAppStore((s) => s.updateInvestment);
   const deleteInvestment = useAppStore((s) => s.deleteInvestment);
+  const logInvestmentTransaction = useAppStore((s) => s.logInvestmentTransaction);
 
-  const [assetClassPickerOpen, setAssetClassPickerOpen] = React.useState(false);
   const [accountPickerOpen, setAccountPickerOpen] = React.useState(false);
   const [name, setName] = React.useState(editInvestment?.name ?? "");
-  const [assetClass, setAssetClass] = React.useState<AssetClass>(editInvestment?.assetClass ?? "equity");
+  const [assetClass, setAssetClass] = React.useState<AssetClass>(editInvestment?.assetClass ?? "mutual_fund");
   const [currency, setCurrency] = React.useState<Currency>(editInvestment?.currency ?? "INR");
   const [accountId, setAccountId] = React.useState(editInvestment?.accountId ?? accounts[0]?.id ?? "");
   const [currentPrice, setCurrentPrice] = React.useState(editInvestment ? String(editInvestment.currentPrice) : "");
+  // Optional opening position for a new unit-based holding — logged as its first Buy.
+  const [units, setUnits] = React.useState("");
+  const [unitCost, setUnitCost] = React.useState("");
   const [investedAmount, setInvestedAmount] = React.useState(
     editInvestment ? String(editInvestment.quantity * editInvestment.averageCost) : ""
   );
@@ -52,9 +72,27 @@ export function MobileAddInvestmentSheet({ open, onOpenChange, editInvestment }:
 
   const unitBased = isUnitBasedAssetClass(assetClass);
   const selectedAccountId = accountId || accounts[0]?.id || "";
+  const selectedAccount = accounts.find((a) => a.id === selectedAccountId);
+  const entryCurrency: Currency = unitBased ? currency : "INR";
 
-  const isDirty = useIsDirty({ name, assetClass, currency, accountId, currentPrice, investedAmount, currentValue });
+  const isDirty = useIsDirty({ name, assetClass, currency, accountId, currentPrice, units, unitCost, investedAmount, currentValue });
   const { confirmOpen, requestClose, keepEditing, discardChanges } = useDiscardGuard(isDirty, () => onOpenChange(false));
+
+  // Live summary (Figma "Summary" card) — invested / current value / returns.
+  const summary = React.useMemo(() => {
+    if (unitBased) {
+      if (isEdit && editInvestment) {
+        const inv = editInvestment.quantity * editInvestment.averageCost;
+        const cur = editInvestment.quantity * (Number(currentPrice) || editInvestment.currentPrice);
+        return inv > 0 ? { invested: inv, current: cur as number | null } : null;
+      }
+      const inv = (Number(units) || 0) * (Number(unitCost) || 0);
+      return inv > 0 ? { invested: inv, current: null } : null;
+    }
+    const inv = Number(investedAmount) || 0;
+    const cur = currentValue === "" ? inv : Number(currentValue) || 0;
+    return inv > 0 ? { invested: inv, current: cur as number | null } : null;
+  }, [unitBased, isEdit, editInvestment, currentPrice, units, unitCost, investedAmount, currentValue]);
 
   async function handleSubmit() {
     if (!name || !selectedAccountId) return;
@@ -82,9 +120,15 @@ export function MobileAddInvestmentSheet({ open, onOpenChange, editInvestment }:
             averageCost: 0,
             currentPrice: 0,
           });
+          const q = Number(units);
+          const p = Number(unitCost);
+          const hasOpening = q > 0 && p > 0;
+          if (created && hasOpening) {
+            await logInvestmentTransaction(created.id, { type: "buy", quantity: q, price: p, date: new Date().toISOString().slice(0, 10) });
+          }
           onOpenChange(false);
           if (created) {
-            toast.success("Investment added", { description: "Now log its units to build a history." });
+            toast.success("Investment added", { description: hasOpening ? name : "Now log its units to build a history." });
             router.push(`/investments/${created.id}`);
           }
         }
@@ -124,163 +168,157 @@ export function MobileAddInvestmentSheet({ open, onOpenChange, editInvestment }:
   }
 
   const title = isEdit ? "Edit investment" : "Add investment";
+  const money = (v: number) => formatCurrency(v, entryCurrency);
+  const delta = summary && summary.current != null ? summary.current - summary.invested : null;
 
   return (
     <>
-    <MobileBottomSheet open={open} onOpenChange={onOpenChange} onRequestClose={requestClose} title={title}>
-      {accounts.length === 0 ? (
-        <p className="text-[14px] font-medium leading-5 text-wl-muted">Add an account first (see Accounts) before tracking a holding.</p>
-      ) : (
-        <div className="flex flex-col gap-3">
-          <div className="flex h-16 flex-col justify-center gap-1 border-b border-wl-border">
-            <label className="text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">Name</label>
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Parag Parikh Flexi Cap"
-              className="bg-transparent text-[16px] font-semibold leading-6 tracking-[-0.32px] text-wl-ink placeholder:text-wl-muted focus:outline-none"
+      <MobileBottomSheet
+        open={open}
+        onOpenChange={onOpenChange}
+        onRequestClose={requestClose}
+        title={title}
+        footer={
+          accounts.length > 0 ? (
+            <Button fullWidth disabled={submitting} onClick={handleSubmit}>
+              <Morph active={submitting} off={isEdit ? "Save changes" : "Add investment"} on="Saving…" />
+            </Button>
+          ) : undefined
+        }
+      >
+        {accounts.length === 0 ? (
+          <p className="type-body-m text-wl-fg-2">Add an account first (see Accounts) before tracking a holding.</p>
+        ) : (
+          <div className="flex flex-col gap-3.5 pb-1">
+            <ChipGroup
+              className="-mx-5 px-5"
+              options={(isEdit ? [assetClass] : ASSET_CLASS_ORDER).map((ac) => ({ value: ac, label: CHIP_LABEL[ac] }))}
+              value={assetClass}
+              onChange={(v) => {
+                if (!isEdit) setAssetClass(v);
+              }}
             />
-          </div>
-          <MobileFieldRow label="Asset class" value={ASSET_CLASS_LABEL[assetClass]} onClick={() => !isEdit && setAssetClassPickerOpen(true)} />
-          <MobileFieldRow label="Account" value={accounts.find((a) => a.id === selectedAccountId)?.name ?? "Select"} onClick={() => setAccountPickerOpen(true)} />
 
-          {unitBased && !isEdit && (
-            <div className="flex flex-col gap-1.5 py-1">
-              <span className="text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">Currency</span>
-              <div className="flex gap-1 rounded-full bg-wl-chip p-1">
-                {CURRENCIES.map((c) => (
-                  <button
-                    key={c.value}
-                    type="button"
-                    onClick={() => setCurrency(c.value)}
-                    className={`flex-1 rounded-full py-2.5 text-[14px] font-semibold leading-5 tracking-[-0.56px] ${currency === c.value ? "bg-wl-ink text-white" : "text-wl-muted"}`}
-                  >
-                    {c.label}
-                  </button>
-                ))}
-              </div>
-              {currency === "USD" && (
-                <p className="text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">
-                  Price and quantity are entered in USD; converted to INR everywhere else with a daily exchange rate.
-                </p>
-              )}
-            </div>
-          )}
+            <Field label={assetClass === "mutual_fund" ? "Fund" : "Name"}>
+              <TextInput
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={assetClass === "mutual_fund" ? "e.g. Parag Parikh Flexi Cap" : `e.g. ${ASSET_CLASS_LABEL[assetClass]} holding`}
+                leadingIcon={MagnifyingGlassIcon}
+                autoComplete="off"
+              />
+            </Field>
 
-          {unitBased ? (
-            isEdit && (
-              <>
-                <div className="flex items-center justify-between rounded-2xl bg-wl-chip p-3 text-[14px]">
-                  <div>
-                    <p className="text-[12px] font-medium text-wl-muted">Quantity</p>
-                    <p className="font-semibold text-wl-ink">{editInvestment!.quantity.toLocaleString("en-IN")}</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-[12px] font-medium text-wl-muted">Avg. cost</p>
-                    <p className="font-semibold text-wl-ink">{formatCurrency(editInvestment!.averageCost, editInvestment!.currency, { decimals: 4 })}</p>
-                  </div>
+            {unitBased && !isEdit && (
+              <Field
+                label="Currency"
+                helper={
+                  currency === "USD"
+                    ? "Price and quantity are entered in USD; converted to INR everywhere else with a daily exchange rate."
+                    : undefined
+                }
+              >
+                <SegmentedControl options={CURRENCIES} value={currency} onChange={setCurrency} />
+              </Field>
+            )}
+
+            {unitBased ? (
+              isEdit ? (
+                <Field label="Current price / NAV" helper="To change quantity or average cost, log a buy/sell from the holding's page instead.">
+                  <TextInput value={currentPrice} onChange={(e) => setCurrentPrice(numeric(e.target.value))} placeholder="0" inputMode="decimal" />
+                </Field>
+              ) : (
+                <div className="flex gap-2.5">
+                  <Field label="Units" className="min-w-0 flex-1">
+                    <TextInput value={units} onChange={(e) => setUnits(numeric(e.target.value))} placeholder="0" inputMode="decimal" />
+                  </Field>
+                  <Field label="Avg. cost / unit" className="min-w-0 flex-1">
+                    <TextInput
+                      value={unitCost}
+                      onChange={(e) => setUnitCost(numeric(e.target.value))}
+                      placeholder={currency === "USD" ? "$0" : "₹0"}
+                      inputMode="decimal"
+                    />
+                  </Field>
                 </div>
-                <div className="flex h-16 flex-col justify-center gap-1 border-b border-wl-border">
-                  <label className="text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">Current price / NAV</label>
-                  <input
-                    value={currentPrice}
-                    onChange={(e) => setCurrentPrice(e.target.value.replace(/[^0-9.]/g, ""))}
-                    placeholder="0"
+              )
+            ) : (
+              <div className="flex gap-2.5">
+                <Field label="Invested" className="min-w-0 flex-1">
+                  <TextInput value={investedAmount} onChange={(e) => setInvestedAmount(numeric(e.target.value))} placeholder="₹0" inputMode="decimal" />
+                </Field>
+                <Field label="Current value" className="min-w-0 flex-1">
+                  <TextInput
+                    value={currentValue}
+                    onChange={(e) => setCurrentValue(numeric(e.target.value))}
+                    placeholder={investedAmount || "Same"}
                     inputMode="decimal"
-                    className="bg-transparent text-[16px] font-semibold leading-6 tracking-[-0.32px] text-wl-ink placeholder:text-wl-muted focus:outline-none"
                   />
-                </div>
-                <p className="text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">
-                  To change quantity or average cost, log a buy/sell from the holding&apos;s page instead.
-                </p>
-              </>
-            )
-          ) : (
-            <>
-              <div className="flex h-16 flex-col justify-center gap-1 border-b border-wl-border">
-                <label className="text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">Invested amount</label>
-                <input
-                  value={investedAmount}
-                  onChange={(e) => setInvestedAmount(e.target.value.replace(/[^0-9.]/g, ""))}
-                  placeholder="0"
-                  inputMode="decimal"
-                  className="bg-transparent text-[16px] font-semibold leading-6 tracking-[-0.32px] text-wl-ink placeholder:text-wl-muted focus:outline-none"
-                />
+                </Field>
               </div>
-              <div className="flex h-16 flex-col justify-center gap-1 border-b border-wl-border">
-                <label className="text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">Current value</label>
-                <input
-                  value={currentValue}
-                  onChange={(e) => setCurrentValue(e.target.value.replace(/[^0-9.]/g, ""))}
-                  placeholder={investedAmount || "Same as invested"}
-                  inputMode="decimal"
-                  className="bg-transparent text-[16px] font-semibold leading-6 tracking-[-0.32px] text-wl-ink placeholder:text-wl-muted focus:outline-none"
-                />
-              </div>
-            </>
-          )}
+            )}
 
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={handleSubmit}
-            className="mt-1 flex h-14 items-center justify-center rounded-full bg-wl-accent text-[15px] font-semibold text-white transition-transform active:scale-[0.98] disabled:bg-wl-disabled disabled:text-wl-muted"
-          >
-            <Morph active={submitting} off={isEdit ? "Save changes" : "Add investment"} on="Saving…" />
-          </button>
-          {isEdit && (
-            <button type="button" onClick={handleDelete} className="flex h-11 items-center justify-center text-[14px] font-semibold text-wl-error">
-              Delete investment
-            </button>
-          )}
-        </div>
+            <Field label="Account">
+              <SelectField
+                leadingIcon={BankIcon}
+                value={selectedAccount ? `${selectedAccount.name} · ${formatINR(selectedAccount.balance)}` : undefined}
+                placeholder="Select"
+                onClick={() => setAccountPickerOpen(true)}
+              />
+            </Field>
+
+            {summary && (
+              <DetailRows
+                rows={[
+                  { label: "Invested", value: money(summary.invested) },
+                  ...(summary.current != null && delta != null
+                    ? [
+                        { label: "Current value", value: money(summary.current) },
+                        {
+                          label: "Returns",
+                          value: `${delta >= 0 ? "+" : "−"}${money(Math.abs(delta))} · ${formatPercent(Math.abs((delta / summary.invested) * 100), 1)}`,
+                          tone: delta >= 0 ? ("success" as const) : ("danger" as const),
+                        },
+                      ]
+                    : []),
+                ]}
+              />
+            )}
+
+            {isEdit && (
+              <Button variant="ghost" size="m" fullWidth className="text-wl-fg-danger" onClick={handleDelete}>
+                Delete investment
+              </Button>
+            )}
+          </div>
+        )}
+      </MobileBottomSheet>
+
+      {accountPickerOpen && (
+        <MobileBottomSheet
+          open={accountPickerOpen}
+          onOpenChange={setAccountPickerOpen}
+          onRequestClose={() => setAccountPickerOpen(false)}
+          title="Account"
+          stacked
+        >
+          <MobileListPicker
+            options={accounts.map((a) => ({
+              id: a.id,
+              label: a.name,
+              subtitle: formatINR(a.balance),
+              icon: <AccountIcon name={a.name} institution={a.institution} group={a.group} className="size-6 shrink-0 text-wl-fg" />,
+            }))}
+            selectedId={selectedAccountId}
+            onSelect={(id) => {
+              setAccountId(id);
+              setAccountPickerOpen(false);
+            }}
+          />
+        </MobileBottomSheet>
       )}
-    </MobileBottomSheet>
 
-    {assetClassPickerOpen && (
-      <MobileBottomSheet
-        open={assetClassPickerOpen}
-        onOpenChange={setAssetClassPickerOpen}
-        onRequestClose={() => setAssetClassPickerOpen(false)}
-        title="Asset class"
-        stacked
-      >
-        <MobileListPicker
-          options={ASSET_CLASSES.map((ac) => ({ id: ac, label: ASSET_CLASS_LABEL[ac] }))}
-          selectedId={assetClass}
-          onSelect={(id) => {
-            if (!isEdit) setAssetClass(id as AssetClass);
-            setAssetClassPickerOpen(false);
-          }}
-        />
-      </MobileBottomSheet>
-    )}
-
-    {accountPickerOpen && (
-      <MobileBottomSheet
-        open={accountPickerOpen}
-        onOpenChange={setAccountPickerOpen}
-        onRequestClose={() => setAccountPickerOpen(false)}
-        title="Account"
-        stacked
-      >
-        <MobileListPicker
-          options={accounts.map((a) => ({
-            id: a.id,
-            label: a.name,
-            subtitle: formatINR(a.balance),
-            icon: <AccountIcon name={a.name} institution={a.institution} group={a.group} className="size-6 shrink-0 text-wl-ink" />,
-          }))}
-          selectedId={selectedAccountId}
-          onSelect={(id) => {
-            setAccountId(id);
-            setAccountPickerOpen(false);
-          }}
-        />
-      </MobileBottomSheet>
-    )}
-
-    <MobileDiscardSheet open={confirmOpen} noun="investment" onKeepEditing={keepEditing} onDiscard={discardChanges} />
+      <MobileDiscardSheet open={confirmOpen} noun="investment" onKeepEditing={keepEditing} onDiscard={discardChanges} />
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { ArrowDownRight, ArrowUpRight, type LucideIcon } from "lucide-react";
+import { ArrowDownRightIcon, ArrowUpRightIcon, type Icon as PhosphorIcon } from "@phosphor-icons/react";
 
 import { cn } from "@/lib/utils";
 import { formatPercent } from "@/lib/calculations";
@@ -20,7 +20,7 @@ export function MetricCard({
   hint?: string;
   changePct?: number;
   changeLabel?: string;
-  icon?: LucideIcon;
+  icon?: PhosphorIcon;
   positiveIsGood?: boolean;
   size?: "default" | "lg";
   className?: string;
@@ -49,7 +49,7 @@ export function MetricCard({
       {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
       {hasChange && (
         <div className={cn("flex items-center gap-1 text-xs font-medium", isGood ? "text-positive" : "text-negative")}>
-          {changePct! >= 0 ? <ArrowUpRight className="size-3.5" /> : <ArrowDownRight className="size-3.5" />}
+          {changePct! >= 0 ? <ArrowUpRightIcon className="size-3.5" /> : <ArrowDownRightIcon className="size-3.5" />}
           <span>{formatPercent(changePct!, 1)}</span>
           {changeLabel && <span className="font-normal text-muted-foreground">{changeLabel}</span>}
         </div>

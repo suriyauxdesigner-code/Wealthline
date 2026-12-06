@@ -3,23 +3,23 @@
 import * as React from "react";
 import Link from "next/link";
 import {
-  Bitcoin,
-  Briefcase,
-  ChevronRight,
-  Coins,
-  FileText,
-  Landmark,
-  Layers,
-  LineChart,
-  MoreHorizontal,
-  Pencil,
-  PieChart,
-  PiggyBank,
-  Plus,
-  TrendingUp,
-  Trash2,
-  type LucideIcon,
-} from "lucide-react";
+  BankIcon,
+  BriefcaseIcon,
+  ChartLineIcon,
+  ChartPieSliceIcon,
+  CoinsIcon,
+  CurrencyBtcIcon,
+  DotsThreeIcon,
+  FileTextIcon,
+  PencilSimpleIcon,
+  PiggyBankIcon,
+  PlusIcon,
+  StackIcon,
+  TrashIcon,
+  TrendDownIcon,
+  TrendUpIcon,
+  type Icon as PhosphorIcon,
+} from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { Reveal } from "cube-motion/react";
 
@@ -40,18 +40,34 @@ import { MetricCard } from "@/components/finance/metric-card";
 import { AllocationDonut } from "@/components/finance/allocation-donut";
 import { PageHeader, StatStrip } from "@/components/layout/page-header";
 import {
-  MobileCard,
-  MobileEmpty,
-  MobileIconBubble,
-  MobileIconButton,
-  MobilePage,
-  MobilePrimaryButton,
-  MobileSectionHeader,
-  MobileStat,
+  Badge,
+  Button as WlButton,
+  CategoryIcon,
+  EmptyState as WlEmptyState,
+  IconButton,
+  ListCard,
+  ListRow,
+  MobileScreen,
+  SectionHeader,
+  TopBarTitle,
 } from "@/components/mobile/ui";
+import {
+  AmountHeader,
+  ASSET_BUCKET,
+  ASSET_CLASS_SHORT,
+  ASSET_ICON,
+  assetTone,
+  BUCKET_TONE,
+  DonutCard,
+  StatTile,
+  type AllocationBucket,
+} from "@/components/wealth-investments/shared";
 import { useAppStore } from "@/lib/store";
 import { formatCurrency, formatINR, formatPercent } from "@/lib/calculations";
-import { allocationByGroup, ASSET_CLASS_LABEL, ASSET_GROUP, holdingsWithReturns } from "@/lib/investment-selectors";
+import { allocationByGroup, ASSET_CLASS_LABEL, ASSET_GROUP, holdingsWithReturns, isUnitBasedAssetClass } from "@/lib/investment-selectors";
+import { getCurrentMonthKey, isInMonth } from "@/lib/selectors";
+import * as investmentsRepo from "@/lib/repositories/investments";
+import * as exchangeRatesRepo from "@/lib/repositories/exchange-rates";
 import type { AssetClass } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -62,34 +78,86 @@ const GROUP_COLORS: Record<string, string> = {
   Crypto: "var(--chart-5)",
 };
 
-const ASSET_ICON: Record<AssetClass, LucideIcon> = {
-  equity: TrendingUp,
-  etf: Layers,
-  mutual_fund: PieChart,
-  gold: Coins,
-  bonds: FileText,
-  fd: Landmark,
-  epf: Briefcase,
-  ppf: PiggyBank,
-  crypto: Bitcoin,
+const DESKTOP_ASSET_ICON: Record<AssetClass, PhosphorIcon> = {
+  equity: TrendUpIcon,
+  etf: StackIcon,
+  mutual_fund: ChartPieSliceIcon,
+  gold: CoinsIcon,
+  bonds: FileTextIcon,
+  fd: BankIcon,
+  epf: BriefcaseIcon,
+  ppf: PiggyBankIcon,
+  crypto: CurrencyBtcIcon,
 };
 
 function signedINR(value: number, compact = false) {
   return `${value >= 0 ? "+" : "−"}${formatINR(Math.abs(value), { compact })}`;
 }
 
+/**
+ * The store's init() swallows load errors (toast only) and leaves
+ * dataLoaded false. This screen surfaces that as the Figma
+ * "Investments · Error" state and retries the two feeds it depends on —
+ * holdings and the live USD/INR rate — without a full reload.
+ */
+function useInvestmentsLoadState() {
+  const dataLoaded = useAppStore((s) => s.dataLoaded);
+  const [failed, setFailed] = React.useState(false);
+  const [retrying, setRetrying] = React.useState(false);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    useAppStore
+      .getState()
+      .init()
+      .then(() => {
+        if (!cancelled && !useAppStore.getState().dataLoaded) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function retry() {
+    setRetrying(true);
+    try {
+      const [investments, usdInrRate] = await Promise.all([investmentsRepo.listInvestments(), exchangeRatesRepo.getUsdInrRate()]);
+      useAppStore.setState({ investments, usdInrRate });
+      setFailed(false);
+    } catch {
+      toast.error("Still couldn't load your investments");
+    } finally {
+      setRetrying(false);
+    }
+  }
+
+  return { loading: !dataLoaded && !failed, failed: failed && !dataLoaded, retrying, retry };
+}
+
 export default function InvestmentsPage() {
-  const { investments, deleteInvestment, usdInrRate } = useAppStore();
+  const { investments, deleteInvestment, usdInrRate, transactions } = useAppStore();
   const holdings = holdingsWithReturns(investments, usdInrRate);
   const [editing, setEditing] = React.useState<(typeof holdings)[number] | null>(null);
   const [mobileCreateOpen, setMobileCreateOpen] = React.useState(false);
   const [mobileContributeOpen, setMobileContributeOpen] = React.useState(false);
+  const load = useInvestmentsLoadState();
   const totalInvested = holdings.reduce((s, h) => s + h.invested, 0);
   const totalValue = holdings.reduce((s, h) => s + h.currentValue, 0);
   const totalReturn = totalValue - totalInvested;
   const returnPct = totalInvested > 0 ? (totalReturn / totalInvested) * 100 : 0;
 
   const allocation = allocationByGroup(holdings).map((g) => ({ ...g, color: GROUP_COLORS[g.name] ?? "var(--chart-9)" }));
+
+  // Mobile donut buckets follow the Figma legend (Mutual funds / Stocks / Retirement / Gold …).
+  const bucketTotals = new Map<AllocationBucket, number>();
+  for (const h of holdings) bucketTotals.set(ASSET_BUCKET[h.assetClass], (bucketTotals.get(ASSET_BUCKET[h.assetClass]) ?? 0) + h.currentValue);
+  const buckets = Array.from(bucketTotals.entries())
+    .filter(([, v]) => v > 0)
+    .map(([name, value]) => ({ name, value, tone: BUCKET_TONE[name] }));
+
+  const monthKey = getCurrentMonthKey();
+  const investedThisMonth = transactions.filter((t) => t.type === "investment" && isInMonth(t, monthKey)).reduce((s, t) => s + t.amount, 0);
+  const hasValueBased = investments.some((i) => !isUnitBasedAssetClass(i.assetClass));
 
   function removeHolding(id: string) {
     deleteInvestment(id);
@@ -98,107 +166,79 @@ export default function InvestmentsPage() {
 
   return (
     <>
-      <MobilePage
-        title="Investments"
-        subtitle={
-          holdings.length > 0
-            ? `${holdings.length} holding${holdings.length === 1 ? "" : "s"} · Updated just now`
-            : "Track your portfolio in one place"
-        }
-        action={<MobileIconButton icon={Plus} variant="dark" label="Add investment" onClick={() => setMobileCreateOpen(true)} />}
-      >
-        {holdings.length === 0 ? (
-          <MobileEmpty
-            icon={TrendingUp}
+      <MobileScreen>
+        <TopBarTitle
+          title="Investments"
+          backHref="/net-worth"
+          action={<IconButton icon={PlusIcon} weight="bold" label="Add investment" onClick={() => setMobileCreateOpen(true)} />}
+        />
+
+        {load.failed ? (
+          <WlEmptyState
+            icon={ChartPieSliceIcon}
+            title="Couldn’t load your investments"
+            description="The price feed didn’t respond. Your holdings are safe — try again in a moment."
+            actionLabel={load.retrying ? "Trying…" : "Try again"}
+            onAction={load.retrying ? undefined : load.retry}
+          />
+        ) : load.loading ? (
+          <div className="flex flex-col gap-3" aria-busy>
+            <div className="h-[108px] animate-pulse rounded-wl-lg bg-wl-surface" />
+            <div className="h-[222px] animate-pulse rounded-wl-xl bg-wl-surface" />
+          </div>
+        ) : holdings.length === 0 ? (
+          <WlEmptyState
+            icon={TrendUpIcon}
             title="No investments yet"
             description="Add a stock, fund, FD or any other holding to start tracking your portfolio."
-            action={
-              <MobilePrimaryButton arrow onClick={() => setMobileCreateOpen(true)}>
-                Add your first holding
-              </MobilePrimaryButton>
-            }
+            actionLabel="Add your first holding"
+            onAction={() => setMobileCreateOpen(true)}
           />
         ) : (
           <>
-            <MobileCard>
-              <MobileStat
-                label="Portfolio value"
-                value={formatINR(totalValue)}
-                caption={
-                  <span className={cn("font-semibold", totalReturn >= 0 ? "text-wl-positive" : "text-wl-error")}>
-                    {signedINR(totalReturn)} ({totalReturn >= 0 ? "+" : "−"}
-                    {formatPercent(Math.abs(returnPct), 1)}) all time
-                  </span>
-                }
-              />
+            <AmountHeader
+              label="Portfolio value"
+              value={formatINR(totalValue)}
+              meta={
+                <Badge tone={totalReturn >= 0 ? "success" : "danger"} icon={totalReturn >= 0 ? TrendUpIcon : TrendDownIcon}>
+                  {signedINR(totalReturn)} · {formatPercent(Math.abs(returnPct), 1)} all time
+                </Badge>
+              }
+            />
 
-              {allocation.length > 0 && totalValue > 0 && (
-                <div className="mt-5">
-                  <div className="flex h-2.5 w-full gap-1 overflow-hidden rounded-full">
-                    {allocation.map((g) => (
-                      <div
-                        key={g.name}
-                        className="h-full rounded-full"
-                        style={{ width: `${(g.value / totalValue) * 100}%`, backgroundColor: g.color }}
-                      />
-                    ))}
-                  </div>
-                  <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5">
-                    {allocation.map((g) => (
-                      <span key={g.name} className="flex items-center gap-1.5 text-[12px] font-medium text-wl-muted">
-                        <span className="size-2 rounded-full" style={{ backgroundColor: g.color }} />
-                        {g.name} {formatPercent((g.value / totalValue) * 100, 0)}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <div className="mt-5 grid grid-cols-2 gap-3">
-                <div className="rounded-2xl bg-wl-chip p-3.5">
-                  <p className="text-[12px] font-medium text-wl-muted">Invested</p>
-                  <p className="mt-0.5 text-[16px] font-semibold tabular-nums">{formatINR(totalInvested)}</p>
-                </div>
-                <div className="rounded-2xl bg-wl-chip p-3.5">
-                  <p className="text-[12px] font-medium text-wl-muted">Returns</p>
-                  <p className={cn("mt-0.5 text-[16px] font-semibold tabular-nums", totalReturn >= 0 ? "text-wl-positive" : "text-wl-error")}>
-                    {signedINR(totalReturn)}
-                  </p>
-                </div>
-              </div>
-            </MobileCard>
-
-            <div className="flex flex-col gap-3">
-              <MobileSectionHeader title="Holdings" />
-              <MobileCard className="py-1">
-                <Reveal as="div" targets="children" className="divide-y divide-wl-border">
-                  {holdings.map((h) => (
-                    <Link key={h.id} href={`/investments/${h.id}`} className="flex min-h-[68px] items-center gap-3 py-3">
-                      <MobileIconBubble icon={ASSET_ICON[h.assetClass]} />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-[15px] font-semibold text-wl-ink">{h.name}</p>
-                        <p className="truncate text-[13px] font-medium text-wl-muted">{ASSET_CLASS_LABEL[h.assetClass]}</p>
-                      </div>
-                      <div className="shrink-0 text-right">
-                        <p className="text-[15px] font-semibold tabular-nums text-wl-ink">{formatINR(h.currentValue)}</p>
-                        <p className={cn("text-[12px] font-semibold tabular-nums", h.gain >= 0 ? "text-wl-positive" : "text-wl-error")}>
-                          {signedINR(h.gain)} ({formatPercent(h.returnPct, 1)})
-                        </p>
-                      </div>
-                      <ChevronRight className="size-4 shrink-0 text-wl-muted" />
-                    </Link>
-                  ))}
-                </Reveal>
-              </MobileCard>
+            <div className="flex gap-3">
+              <StatTile label="Invested" value={formatINR(totalInvested, { compact: true })} />
+              <StatTile label="Invested this month" value={formatINR(investedThisMonth, { compact: true })} />
             </div>
 
-            <MobilePrimaryButton onClick={() => setMobileContributeOpen(true)}>
-              <Plus className="size-4" /> Record contribution
-            </MobilePrimaryButton>
-            <p className="text-center text-[12px] font-medium text-wl-muted">Values are based on your latest recorded prices.</p>
+            {buckets.length > 0 && <DonutCard title="Allocation" total={formatINR(totalValue, { compact: true })} segments={buckets} />}
+
+            <SectionHeader title="Holdings" actionLabel="+ Add" onAction={() => setMobileCreateOpen(true)} />
+            <ListCard>
+              <Reveal as="div" targets="children" className="flex flex-col">
+                {holdings.map((h) => (
+                  <ListRow
+                    key={h.id}
+                    href={`/investments/${h.id}`}
+                    leading={<CategoryIcon icon={ASSET_ICON[h.assetClass]} tone={assetTone(h.assetClass)} />}
+                    title={h.name}
+                    subtitle={[ASSET_CLASS_SHORT[h.assetClass], h.currency !== "INR" ? h.currency : null, h.gain !== 0 ? signedINR(h.gain) : null]
+                      .filter(Boolean)
+                      .join(" · ")}
+                    value={formatINR(h.currentValue)}
+                  />
+                ))}
+              </Reveal>
+            </ListCard>
+
+            {hasValueBased && (
+              <WlButton variant="tertiary" fullWidth leadingIcon={PlusIcon} onClick={() => setMobileContributeOpen(true)}>
+                Record contribution
+              </WlButton>
+            )}
           </>
         )}
-      </MobilePage>
+      </MobileScreen>
 
       {mobileCreateOpen && <MobileAddInvestmentSheet open={mobileCreateOpen} onOpenChange={setMobileCreateOpen} />}
       {mobileContributeOpen && <MobileInvestmentContributionSheet open={mobileContributeOpen} onOpenChange={setMobileContributeOpen} />}
@@ -211,7 +251,7 @@ export default function InvestmentsPage() {
             <AddInvestmentDialog
               trigger={
                 <Button>
-                  <Plus /> Add investment
+                  <PlusIcon /> Add investment
                 </Button>
               }
             />
@@ -269,7 +309,7 @@ export default function InvestmentsPage() {
             </CardHeader>
             <CardContent>
               <EmptyState
-                icon={LineChart}
+                icon={ChartLineIcon}
                 title="History will build up over time"
                 description="Portfolio trends need more than one snapshot — check back after using Wealthline for a while."
                 className="py-16"
@@ -285,7 +325,7 @@ export default function InvestmentsPage() {
               {allocation.length > 0 ? (
                 <AllocationDonut data={allocation} centerLabel="Total" centerValue={formatINR(totalValue, { compact: true })} size={160} />
               ) : (
-                <EmptyState icon={PieChart} title="Nothing to allocate yet" description="Your mix appears once you add a holding." className="py-12" />
+                <EmptyState icon={ChartPieSliceIcon} title="Nothing to allocate yet" description="Your mix appears once you add a holding." className="py-12" />
               )}
             </CardContent>
           </Card>
@@ -301,14 +341,14 @@ export default function InvestmentsPage() {
           <CardContent className="px-0 pb-2">
             {holdings.length === 0 ? (
               <EmptyState
-                icon={TrendingUp}
+                icon={TrendUpIcon}
                 title="No investments yet"
                 description="Add a holding to start tracking your portfolio."
                 action={
                   <AddInvestmentDialog
                     trigger={
                       <Button>
-                        <Plus /> Add your first holding
+                        <PlusIcon /> Add your first holding
                       </Button>
                     }
                   />
@@ -329,7 +369,7 @@ export default function InvestmentsPage() {
                 </TableHeader>
                 <TableBody>
                   {holdings.map((h) => {
-                    const Icon = ASSET_ICON[h.assetClass];
+                    const Icon = DESKTOP_ASSET_ICON[h.assetClass];
                     return (
                       <TableRow key={h.id}>
                         <TableCell className="py-3 pl-6">
@@ -369,15 +409,15 @@ export default function InvestmentsPage() {
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <Button variant="ghost" size="icon" className="size-9" aria-label={`Actions for ${h.name}`}>
-                                <MoreHorizontal className="size-4" />
+                                <DotsThreeIcon className="size-4" />
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                               <DropdownMenuItem onClick={() => setEditing(h)}>
-                                <Pencil /> Edit
+                                <PencilSimpleIcon /> Edit
                               </DropdownMenuItem>
                               <DropdownMenuItem variant="destructive" onClick={() => removeHolding(h.id)}>
-                                <Trash2 /> Delete
+                                <TrashIcon /> Delete
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>

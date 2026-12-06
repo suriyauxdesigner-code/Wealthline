@@ -3,34 +3,21 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, ArrowRight, Eye, EyeOff, MailCheck } from "lucide-react";
+import { EnvelopeSimpleIcon } from "@phosphor-icons/react";
 
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "@/components/mobile/ui";
 import { createClient } from "@/lib/supabase/client";
+import {
+  AuthError,
+  AuthField,
+  AuthHeader,
+  AuthInput,
+  AuthSwitch,
+  PasswordInput,
+  authLinkClass,
+} from "../_components/auth-ui";
 
-const labelCls = "text-[13px] font-medium text-muted-foreground";
-
-function PasswordInput(props: Omit<React.ComponentProps<typeof Input>, "type">) {
-  const [visible, setVisible] = React.useState(false);
-  return (
-    <div className="relative">
-      <Input {...props} type={visible ? "text" : "password"} className="h-12 pr-11" />
-      <button
-        type="button"
-        onClick={() => setVisible((v) => !v)}
-        className="absolute inset-y-0 right-1 my-auto flex size-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
-        aria-label={visible ? "Hide password" : "Show password"}
-      >
-        {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-      </button>
-    </div>
-  );
-}
-
+// Figma "Sign up" (64:11046 dark / 67:14660 light).
 export default function SignupPage() {
   const router = useRouter();
   const [name, setName] = React.useState("");
@@ -82,21 +69,19 @@ export default function SignupPage() {
 
   if (checkEmail) {
     return (
-      <Card className="items-center gap-5 px-6 py-10 text-center sm:px-9">
-        <div className="flex size-14 items-center justify-center rounded-full bg-brand-soft text-brand">
-          <MailCheck className="size-6" />
-        </div>
-        <CardHeader className="gap-2 px-0">
-          <CardTitle className="text-[24px] leading-tight font-semibold tracking-[-0.8px]">Check your email</CardTitle>
-          <CardDescription className="text-[14px] leading-5">
-            We sent a confirmation link to <span className="font-medium text-foreground">{email}</span>. Verify
-            your email to finish creating your account.
-          </CardDescription>
-        </CardHeader>
-        <Link href="/login" className="text-sm font-semibold text-foreground hover:underline">
+      <div className="flex flex-col items-center gap-3.5 pt-10 text-center">
+        <span className="flex size-20 items-center justify-center rounded-full bg-wl-brand-subtle text-wl-fg-brand">
+          <EnvelopeSimpleIcon className="size-9" weight="fill" />
+        </span>
+        <h1 className="type-display-m text-wl-fg">Check your email</h1>
+        <p className="type-body-m text-wl-fg-2">
+          We sent a confirmation link to <span className="text-wl-fg">{email}</span>. Verify your email to finish
+          creating your account.
+        </p>
+        <Button variant="tertiary" fullWidth href="/login" className="mt-2">
           Back to sign in
-        </Link>
-      </Card>
+        </Button>
+      </div>
     );
   }
 
@@ -104,96 +89,67 @@ export default function SignupPage() {
   const mismatch = confirmPassword.length > 0 && password !== confirmPassword;
 
   return (
-    <Card className="gap-7 py-8 sm:py-10">
-      <CardHeader className="gap-2 px-6 sm:px-9">
-        <CardTitle className="text-[28px] leading-tight font-semibold tracking-[-0.9px]">Create your account</CardTitle>
-        <CardDescription className="text-[14px] leading-5">
-          Start tracking your money in minutes. It&apos;s free.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-5 px-6 sm:px-9">
-        {error && (
-          <Alert variant="destructive" className="rounded-2xl">
-            <AlertCircle />
-            <AlertDescription className="text-destructive/90">{error}</AlertDescription>
-          </Alert>
-        )}
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="name" className={labelCls}>
-              Name
-            </Label>
-            <Input
-              id="name"
-              placeholder="What should we call you?"
-              className="h-12"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              autoFocus
-              required
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="email" className={labelCls}>
-              Email
-            </Label>
-            <Input
-              id="email"
-              type="email"
-              placeholder="you@example.com"
-              className="h-12"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="email"
-              required
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="password" className={labelCls}>
-              Password
-            </Label>
-            <PasswordInput
-              id="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="new-password"
-              aria-invalid={tooShort || undefined}
-              aria-describedby="password-hint"
-              required
-            />
-            <p id="password-hint" className={tooShort ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
-              At least 8 characters.
-            </p>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="confirm-password" className={labelCls}>
-              Confirm password
-            </Label>
-            <PasswordInput
-              id="confirm-password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              autoComplete="new-password"
-              aria-invalid={mismatch || undefined}
-              required
-            />
-            {mismatch && <p className="text-xs text-destructive">Passwords don&apos;t match yet.</p>}
-          </div>
-          <Button type="submit" size="lg" className="mt-2 w-full" disabled={pending}>
-            {pending ? "Creating account…" : (
-              <>
-                Create account <ArrowRight />
-              </>
-            )}
-          </Button>
-        </form>
-      </CardContent>
-      <CardFooter className="justify-center px-6 text-sm text-muted-foreground sm:px-9">
-        Already have an account?
-        <Link href="/login" className="ml-1 font-semibold text-foreground hover:underline">
+    <div className="flex flex-col gap-3.5">
+      <AuthHeader title="Create your account" description="Track spending, wealth and your freedom age in one place." />
+      {error && <AuthError>{error}</AuthError>}
+      <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
+        <AuthField id="name" label="Name">
+          <AuthInput
+            id="name"
+            placeholder="What should we call you?"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            autoComplete="name"
+            autoFocus
+            required
+          />
+        </AuthField>
+        <AuthField id="email" label="Email">
+          <AuthInput
+            id="email"
+            type="email"
+            placeholder="you@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+            required
+          />
+        </AuthField>
+        <AuthField
+          id="password"
+          label="Password"
+          helper={<span id="password-hint">At least 8 characters</span>}
+          error={tooShort ? <span id="password-hint">At least 8 characters</span> : undefined}
+        >
+          <PasswordInput
+            id="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="new-password"
+            invalid={tooShort}
+            aria-describedby="password-hint"
+            required
+          />
+        </AuthField>
+        <AuthField id="confirm-password" label="Confirm password" error={mismatch ? "Passwords don’t match yet." : undefined}>
+          <PasswordInput
+            id="confirm-password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            autoComplete="new-password"
+            invalid={mismatch}
+            required
+          />
+        </AuthField>
+        <Button type="submit" fullWidth disabled={pending}>
+          {pending ? "Creating account…" : "Create account"}
+        </Button>
+      </form>
+      <AuthSwitch prompt="Already have an account?">
+        <Link href="/login" className={authLinkClass}>
           Sign in
         </Link>
-      </CardFooter>
-    </Card>
+      </AuthSwitch>
+    </div>
   );
 }

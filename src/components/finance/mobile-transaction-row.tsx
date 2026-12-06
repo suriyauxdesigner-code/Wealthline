@@ -5,8 +5,10 @@ import Link from "next/link";
 import { formatINR } from "@/lib/calculations";
 import { useAppStore } from "@/lib/store";
 import type { Category, Transaction } from "@/lib/types";
+import { CategoryIcon } from "@/components/mobile/ui";
+import { cn } from "@/lib/utils";
+import { categoryTone } from "./icon-map";
 import { MerchantIcon } from "./merchant-icon";
-import { formatRelativeDate } from "./transaction-row";
 
 const FALLBACK_CATEGORY: Category = {
   id: "",
@@ -16,33 +18,74 @@ const FALLBACK_CATEGORY: Category = {
   color: "chart-9",
 };
 
-// Mobile redesign's "Wealthline/Transaction row" — amount first, context
-// second, per the design system's component description.
-export function MobileTransactionRow({ transaction }: { transaction: Transaction }) {
+function timeOrDate(iso: string): string {
+  const d = new Date(iso);
+  const today = new Date();
+  const sameDay = d.toDateString() === today.toDateString();
+  // Date-only values (YYYY-MM-DD) carry no time — show the day instead.
+  const hasTime = iso.length > 10;
+  if (sameDay && hasTime) return d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+}
+
+/**
+ * Figma "Transaction row" — category tile (or the merchant's brand logo),
+ * merchant + "Category · Account", signed amount + time. Income is green
+ * with +, expense neutral with −, transfer muted. Place inside a ListCard.
+ */
+export function MobileTransactionRow({
+  transaction,
+  href,
+  onClick,
+  className,
+}: {
+  transaction: Transaction;
+  /** Defaults to the Activity list. Ignored when onClick is set. */
+  href?: string;
+  onClick?: () => void;
+  className?: string;
+}) {
   const categories = useAppStore((s) => s.categories);
   const accounts = useAppStore((s) => s.accounts);
   const category = categories.find((c) => c.id === transaction.categoryId) ?? FALLBACK_CATEGORY;
   const account = accounts.find((a) => a.id === transaction.accountId);
 
-  const isPositive = transaction.type === "income";
-  const isNeutral = transaction.type === "transfer" || transaction.type === "investment";
-  const sign = isPositive ? "+" : isNeutral ? "" : "−";
+  const isIncome = transaction.type === "income";
+  const isTransfer = transaction.type === "transfer";
+  const sign = isIncome ? "+" : isTransfer ? "" : "−";
 
-  return (
-    <Link href="/transactions" className="flex h-[68px] items-center gap-3">
-      <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-wl-chip">
-        <MerchantIcon merchant={transaction.merchant} categoryIcon={category.icon} className="size-5 text-wl-ink" strokeWidth={1.8} />
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[15px] font-semibold leading-5 tracking-[-0.2px] text-wl-ink">{transaction.merchant}</p>
-        <p className="mt-0.5 truncate text-[12px] font-medium leading-4 text-wl-muted">
-          {formatRelativeDate(transaction.date)} · {account?.name ?? "—"}
+  const content = (
+    <>
+      <CategoryIcon tone={categoryTone(category)}>
+        <MerchantIcon merchant={transaction.merchant} categoryIcon={category.icon} className="size-5" weight="fill" />
+      </CategoryIcon>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
+        <p className="truncate type-label-l text-wl-fg">{transaction.merchant}</p>
+        <p className="truncate type-body-s text-wl-fg-2">
+          {category.name} · {account?.name ?? "—"}
         </p>
       </div>
-      <p className={`shrink-0 text-[15px] font-semibold leading-5 tabular-nums ${isPositive ? "text-wl-positive" : "text-wl-ink"}`}>
-        {sign}
-        {formatINR(transaction.amount)}
-      </p>
+      <div className="flex shrink-0 flex-col items-end gap-0.5">
+        <p className={cn("type-num-s", isIncome ? "text-wl-fg-success" : isTransfer ? "text-wl-fg-2" : "text-wl-fg")}>
+          {sign}
+          {formatINR(transaction.amount)}
+        </p>
+        <p className="type-caption text-wl-fg-3">{timeOrDate(transaction.date)}</p>
+      </div>
+    </>
+  );
+
+  const cls = cn("flex w-full items-center gap-3 px-4 py-3 transition-colors active:bg-wl-surface-2", className);
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} className={cls}>
+        {content}
+      </button>
+    );
+  }
+  return (
+    <Link href={href ?? "/transactions"} className={cls}>
+      {content}
     </Link>
   );
 }

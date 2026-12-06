@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { Plus, Share, X } from "lucide-react";
+import { ExportIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 
 // Mobile-only "Install Wealthline" card that floats above the tab bar.
 // Android/Chrome: uses the captured `beforeinstallprompt` event for a one-tap
@@ -87,28 +87,28 @@ export function InstallPrompt() {
       <div
         role="dialog"
         aria-label="Install Wealthline"
-        className="shadow-soft mx-auto flex max-w-md items-center gap-3 rounded-[24px] border border-wl-border bg-wl-surface p-3 pr-2"
+        className="mx-auto flex max-w-md items-center gap-3 rounded-wl-xl border border-wl-line bg-wl-surface p-3 pr-2 shadow-wl-float"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/icons/icon-192.png" alt="" className="size-11 shrink-0 rounded-[12px]" />
+        <img src="/icons/icon-192.png" alt="" className="size-11 shrink-0 rounded-wl-md" />
         <div className="min-w-0 flex-1">
-          <p className="text-[14px] font-semibold leading-5 text-wl-ink">Install Wealthline</p>
+          <p className="type-label-l text-wl-fg">Install Wealthline</p>
           {mode === "ios" ? (
-            <p className="text-[12px] leading-4 text-wl-muted">
-              Tap <Share className="inline size-3.5 -translate-y-px" aria-label="Share" /> then{" "}
+            <p className="type-body-s text-wl-fg-2">
+              Tap <ExportIcon className="inline size-3.5 -translate-y-px" weight="fill" aria-label="Share" /> then{" "}
               <span className="whitespace-nowrap">
-                Add to Home Screen <Plus className="inline size-3.5 -translate-y-px" aria-hidden />
+                Add to Home Screen <PlusIcon className="inline size-3.5 -translate-y-px" weight="bold" aria-hidden />
               </span>
             </p>
           ) : (
-            <p className="text-[12px] leading-4 text-wl-muted">Add it to your home screen for one-tap access</p>
+            <p className="type-body-s text-wl-fg-2">Add it to your home screen for one-tap access</p>
           )}
         </div>
         {mode === "android" && (
           <button
             type="button"
             onClick={install}
-            className="h-9 shrink-0 rounded-full bg-wl-ink px-4 text-[13px] font-semibold text-white active:scale-95"
+            className="h-9 shrink-0 rounded-full bg-wl-brand px-4 type-label-s text-wl-on-brand shadow-wl-glow transition-transform active:scale-95"
           >
             Install
           </button>
@@ -117,9 +117,9 @@ export function InstallPrompt() {
           type="button"
           onClick={dismiss}
           aria-label="Dismiss"
-          className="flex size-9 shrink-0 items-center justify-center rounded-full text-wl-muted active:scale-95"
+          className="flex size-9 shrink-0 items-center justify-center rounded-full text-wl-fg-2 transition-transform active:scale-95"
         >
-          <X className="size-4" />
+          <XIcon className="size-4" weight="bold" />
         </button>
       </div>
     </div>

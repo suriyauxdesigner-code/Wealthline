@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Flame } from "lucide-react";
+import { FireIcon } from "@phosphor-icons/react";
 
 import { cn } from "@/lib/utils";
 import type { NavItem } from "./nav-items";
@@ -20,7 +20,7 @@ function SidebarLink({ item, active }: { item: NavItem; active: boolean }) {
           : "text-sidebar-foreground/75 hover:bg-muted hover:text-foreground"
       )}
     >
-      <item.icon className="size-[18px] shrink-0" strokeWidth={active ? 2.25 : 1.75} />
+      <item.icon className="size-[18px] shrink-0" weight={active ? "fill" : "regular"} />
       {item.title}
     </Link>
   );
@@ -34,7 +34,7 @@ export function AppSidebar() {
     <aside className="sticky top-0 hidden h-svh lg:flex lg:w-64 lg:shrink-0 lg:flex-col overflow-y-auto border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
       <div className="flex h-16 items-center gap-2.5 px-6">
         <div className="bg-hero flex size-8 items-center justify-center rounded-xl text-white">
-          <Flame className="size-4" />
+          <FireIcon weight="fill" className="size-4" />
         </div>
         <span className="text-base font-semibold tracking-tight text-foreground">Wealthline</span>
       </div>

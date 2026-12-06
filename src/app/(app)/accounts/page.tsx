@@ -1,25 +1,18 @@
 "use client";
 
 import * as React from "react";
-import { ChevronRight, CreditCard, Layers, Plus, TrendingUp, Wallet } from "lucide-react";
+import { BankIcon, CreditCardIcon, PlusIcon, StackIcon, TrendUpIcon, WalletIcon } from "@phosphor-icons/react";
 import { Reveal } from "cube-motion/react";
 
 import { AddAccountDialog } from "@/components/add-account-dialog";
 import { MobileAddAccountSheet } from "@/components/mobile/add-account-sheet";
 import { AccountCard } from "@/components/finance/account-card";
-import { AccountIcon } from "@/components/finance/account-icon";
-import { EmptyState } from "@/components/finance/empty-state";
+import { AccountTileIcon } from "@/components/finance/account-icon";
+import { EmptyState as DesktopEmptyState } from "@/components/finance/empty-state";
 import { MetricCard } from "@/components/finance/metric-card";
 import { PageHeader, StatStrip } from "@/components/layout/page-header";
-import {
-  MobileCard,
-  MobileEmpty,
-  MobileIconBubble,
-  MobileIconButton,
-  MobilePage,
-  MobilePrimaryButton,
-  MobileStat,
-} from "@/components/mobile/ui";
+import { Button, EmptyState, ListCard, ListRow, MobileScreen, SectionHeader, TopBarTitle } from "@/components/mobile/ui";
+import { OverflowMenu } from "@/components/wealth/account-menu";
 import { Card } from "@/components/ui/card";
 import { useAppStore } from "@/lib/store";
 import { formatINR } from "@/lib/calculations";
@@ -34,21 +27,59 @@ const GROUP_TITLE: Record<AccountGroup, string> = {
   investment: "Investments",
   other: "Other",
 };
-const MOBILE_GROUP_TITLE: Record<AccountGroup, string> = {
-  cash: "Cash",
-  bank: "Bank accounts",
-  credit: "Credit",
-  investment: "Investment accounts",
-  other: "Other",
+
+const TYPE_LABEL: Record<string, string> = {
+  cash_wallet: "Cash",
+  savings: "Savings",
+  current: "Current",
+  credit_card: "Credit card",
+  brokerage: "Brokerage",
 };
+
+function typeLabel(a: Account) {
+  return (
+    TYPE_LABEL[a.type] ??
+    a.type
+      .split("_")
+      .map((w) => w[0].toUpperCase() + w.slice(1))
+      .join(" ")
+  );
+}
+
+/** "Savings · •• 4410" — the account's type plus its masked last digits. */
+function accountSubtitle(a: Account) {
+  return [typeLabel(a), a.last4 ? `•• ${a.last4}` : null].filter(Boolean).join(" · ");
+}
+
+function AccountRow({ account }: { account: Account }) {
+  const owed = account.isLiabilityAccount && account.balance > 0;
+  return (
+    <ListRow
+      href={`/accounts/${account.id}`}
+      leading={<AccountTileIcon name={account.name} institution={account.institution} group={account.group} />}
+      title={account.name}
+      subtitle={accountSubtitle(account)}
+      value={
+        <span className={cn(owed && "text-wl-fg-danger")}>
+          {owed ? "−" : ""}
+          {formatINR(account.balance)}
+        </span>
+      }
+    />
+  );
+}
 
 export default function AccountsPage() {
   const accounts = useAppStore((s) => s.accounts);
   const [mobileCreateOpen, setMobileCreateOpen] = React.useState(false);
-  const [mobileEditing, setMobileEditing] = React.useState<Account | null>(null);
-  const cashAndBank = accounts
-    .filter((a) => a.group === "cash" || a.group === "bank")
-    .reduce((s, a) => s + a.balance, 0);
+  const cashAndBankAccounts = accounts.filter((a) => a.group === "bank" || a.group === "cash");
+  // Bank accounts first, then cash wallets (Figma "Cash & bank" 38:1350).
+  const cashAndBankSorted = [...cashAndBankAccounts].sort((a, b) => (a.group === b.group ? 0 : a.group === "bank" ? -1 : 1));
+  const cashAndBank = cashAndBankAccounts.reduce((s, a) => s + a.balance, 0);
+  const otherSections: { title: string; accounts: Account[] }[] = [
+    { title: "Cards", accounts: accounts.filter((a) => a.group === "credit") },
+    { title: "Investment accounts", accounts: accounts.filter((a) => a.group === "investment" || a.group === "other") },
+  ].filter((s) => s.accounts.length > 0);
 
   const groupTotal = (group: AccountGroup) =>
     accounts
@@ -61,99 +92,55 @@ export default function AccountsPage() {
 
   return (
     <>
-      <MobilePage
-        title="Accounts"
-        subtitle={accounts.length > 0 ? `${accounts.length} account${accounts.length === 1 ? "" : "s"}` : "Where your money lives"}
-        action={<MobileIconButton icon={Plus} variant="dark" label="Add account" onClick={() => setMobileCreateOpen(true)} />}
-      >
+      <MobileScreen>
+        <TopBarTitle
+          title="Cash & bank"
+          backHref="/net-worth"
+          action={<OverflowMenu items={[{ label: "Add account", icon: PlusIcon, onSelect: () => setMobileCreateOpen(true) }]} />}
+        />
+
         {accounts.length === 0 ? (
-          <MobileEmpty
-            icon={Layers}
+          <EmptyState
+            icon={BankIcon}
             title="No accounts yet"
-            description="Add a bank account, wallet or card to start tracking balances."
-            action={
-              <MobilePrimaryButton onClick={() => setMobileCreateOpen(true)}>
-                <Plus className="size-4" /> Add your first account
-              </MobilePrimaryButton>
-            }
+            description="Add a bank account or wallet to start tracking balances."
+            actionLabel="Add your first account"
+            onAction={() => setMobileCreateOpen(true)}
           />
         ) : (
-          <>
-            <MobileStat
-              label="Cash & bank balance"
-              value={formatINR(cashAndBank)}
-              caption={`Across ${accounts.length} account${accounts.length === 1 ? "" : "s"}`}
-            />
+          <Reveal as="div" targets="children" className="flex flex-col gap-3">
+            <div className="flex flex-col gap-1">
+              <p className="type-body-m text-wl-fg-2">Total</p>
+              <p className="type-display-xl text-wl-fg tabular-nums">{formatINR(cashAndBank)}</p>
+            </div>
 
-            <Reveal as="div" targets="children" className="flex flex-col gap-4">
-              {GROUP_ORDER.map((group) => {
-                const groupAccounts = accounts.filter((a) => a.group === group);
-                if (groupAccounts.length === 0) return null;
-                return (
-                  <section key={group} className="flex flex-col gap-2">
-                    <div className="flex items-baseline justify-between px-1">
-                      <h2 className="text-[15px] font-semibold text-wl-ink">{MOBILE_GROUP_TITLE[group]}</h2>
-                      <span className="text-[13px] font-semibold text-wl-muted tabular-nums">
-                        {formatINR(groupTotal(group), { compact: true })}
-                      </span>
-                    </div>
-                    <MobileCard className="px-4 py-1">
-                      <div className="divide-y divide-wl-border">
-                        {groupAccounts.map((a) => (
-                          <button
-                            key={a.id}
-                            type="button"
-                            onClick={() => setMobileEditing(a)}
-                            className="flex h-[68px] w-full items-center gap-3 text-left"
-                          >
-                            <MobileIconBubble className="overflow-hidden">
-                              <AccountIcon
-                                name={a.name}
-                                institution={a.institution}
-                                group={a.group}
-                                className="size-5 shrink-0 text-wl-ink"
-                                strokeWidth={1.8}
-                              />
-                            </MobileIconBubble>
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate text-[15px] font-semibold leading-5 tracking-[-0.2px] text-wl-ink">{a.name}</span>
-                              {((a.institution && a.institution !== "—") || a.last4) && (
-                                <span className="mt-0.5 block truncate text-[12px] font-medium leading-4 text-wl-muted">
-                                  {[a.institution && a.institution !== "—" ? a.institution : null, a.last4 ? `•••• ${a.last4}` : null]
-                                    .filter(Boolean)
-                                    .join(" · ")}
-                                </span>
-                              )}
-                            </span>
-                            <span
-                              className={cn(
-                                "shrink-0 text-[15px] font-semibold leading-5 tabular-nums",
-                                a.isLiabilityAccount && a.balance > 0 ? "text-wl-error" : "text-wl-ink"
-                              )}
-                            >
-                              {a.isLiabilityAccount && a.balance > 0 ? "−" : ""}
-                              {formatINR(a.balance)}
-                            </span>
-                            <ChevronRight className="size-4 shrink-0 text-wl-muted" />
-                          </button>
-                        ))}
-                      </div>
-                    </MobileCard>
-                    {group === "investment" && (
-                      <p className="px-1 text-[12px] font-medium text-wl-muted">Included in your portfolio value.</p>
-                    )}
-                  </section>
-                );
-              })}
-            </Reveal>
-          </>
+            {cashAndBankSorted.length > 0 && (
+              <ListCard>
+                {cashAndBankSorted.map((a) => (
+                  <AccountRow key={a.id} account={a} />
+                ))}
+              </ListCard>
+            )}
+
+            <Button variant="tertiary" fullWidth leadingIcon={PlusIcon} onClick={() => setMobileCreateOpen(true)}>
+              Add account
+            </Button>
+
+            {otherSections.map((section) => (
+              <div key={section.title} className="mt-2 flex flex-col gap-3">
+                <SectionHeader title={section.title} />
+                <ListCard>
+                  {section.accounts.map((a) => (
+                    <AccountRow key={a.id} account={a} />
+                  ))}
+                </ListCard>
+              </div>
+            ))}
+          </Reveal>
         )}
-      </MobilePage>
+      </MobileScreen>
 
       {mobileCreateOpen && <MobileAddAccountSheet open={mobileCreateOpen} onOpenChange={setMobileCreateOpen} />}
-      {mobileEditing && (
-        <MobileAddAccountSheet open={!!mobileEditing} onOpenChange={(v) => !v && setMobileEditing(null)} editAccount={mobileEditing} />
-      )}
 
       <div className="hidden space-y-8 lg:block">
         <PageHeader
@@ -164,8 +151,8 @@ export default function AccountsPage() {
 
         {accounts.length === 0 ? (
           <Card>
-            <EmptyState
-              icon={Layers}
+            <DesktopEmptyState
+              icon={StackIcon}
               title="No accounts yet"
               description="Add a bank account, wallet or card to start tracking balances."
               action={<AddAccountDialog />}
@@ -174,10 +161,10 @@ export default function AccountsPage() {
         ) : (
           <>
             <StatStrip>
-              <MetricCard label="Cash & bank" value={formatINR(cashAndBank)} icon={Wallet} />
-              <MetricCard label="Investments" value={formatINR(groupTotal("investment"))} icon={TrendingUp} />
-              <MetricCard label="Credit owed" value={formatINR(creditOwed)} icon={CreditCard} />
-              <MetricCard label="Net across accounts" value={formatINR(netAcrossAccounts)} icon={Layers} />
+              <MetricCard label="Cash & bank" value={formatINR(cashAndBank)} icon={WalletIcon} />
+              <MetricCard label="Investments" value={formatINR(groupTotal("investment"))} icon={TrendUpIcon} />
+              <MetricCard label="Credit owed" value={formatINR(creditOwed)} icon={CreditCardIcon} />
+              <MetricCard label="Net across accounts" value={formatINR(netAcrossAccounts)} icon={StackIcon} />
             </StatStrip>
 
             {GROUP_ORDER.map((group) => {

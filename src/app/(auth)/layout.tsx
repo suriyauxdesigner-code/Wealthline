@@ -1,5 +1,7 @@
-import { Flame, Target, TrendingUp } from "lucide-react";
 import Link from "next/link";
+import { FireIcon, TargetIcon, TrendUpIcon } from "@phosphor-icons/react/ssr";
+
+import { ScreenBackdrop } from "@/components/mobile/ui";
 
 function Mark({ light }: { light?: boolean }) {
   return (
@@ -11,7 +13,7 @@ function Mark({ light }: { light?: boolean }) {
             : "flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground"
         }
       >
-        <Flame className="size-5" strokeWidth={2} />
+        <FireIcon className="size-5" weight="regular" />
       </div>
       <span className="text-lg font-semibold tracking-[-0.4px]">Wealthline</span>
     </Link>
@@ -47,7 +49,7 @@ function HeroPanel() {
             <p className="text-[12px] font-medium text-white/70">Net worth</p>
             <p className="mt-1 text-[28px] font-semibold leading-none tracking-[-1px]">₹24,80,500</p>
             <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-semibold">
-              <TrendingUp className="size-3" /> +4.2% this month
+              <TrendUpIcon className="size-3" weight="regular" /> +4.2% this month
             </p>
             <div className="mt-4 flex h-12 items-end gap-1.5">
               {BARS.map((h, i) => (
@@ -63,7 +65,7 @@ function HeroPanel() {
           <div className="absolute top-28 right-0 w-[230px] rotate-3 rounded-2xl bg-white/12 p-4 ring-1 ring-white/20 backdrop-blur-md">
             <div className="flex items-center gap-3">
               <div className="flex size-9 items-center justify-center rounded-full bg-white/20">
-                <Target className="size-4" />
+                <TargetIcon className="size-4" weight="regular" />
               </div>
               <div className="min-w-0">
                 <p className="text-[13px] font-semibold">Emergency fund</p>
@@ -86,15 +88,15 @@ function HeroPanel() {
   );
 }
 
+// Mobile follows Figma "1 · Onboarding" (Sign in 64:10976 / Sign up
+// 64:11046): bg/canvas + Screen backdrop, content in a 24px gutter from the
+// top. Desktop keeps the split hero panel beside the same form.
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-svh bg-background lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+    <div className="min-h-svh bg-wl-canvas lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
       <HeroPanel />
-      <main className="relative flex min-h-svh flex-col items-center justify-center overflow-hidden px-4 py-10 sm:px-6">
-        <div aria-hidden className="bg-aurora pointer-events-none absolute inset-x-0 top-0 h-[440px] lg:hidden" />
-        <div className="relative mb-8 lg:hidden">
-          <Mark />
-        </div>
+      <main className="wl-mobile relative flex min-h-svh flex-col items-center overflow-x-clip bg-wl-canvas px-6 pt-[calc(max(8px,env(safe-area-inset-top))+52px)] pb-[calc(32px+env(safe-area-inset-bottom))] lg:justify-center lg:py-10">
+        <ScreenBackdrop className="lg:hidden" />
         <div className="relative w-full max-w-[420px]">{children}</div>
       </main>
     </div>

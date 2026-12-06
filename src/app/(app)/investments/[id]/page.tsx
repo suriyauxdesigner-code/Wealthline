@@ -4,13 +4,28 @@ import * as React from "react";
 import { use } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Coins, History, Minus, MoreHorizontal, Pencil, Plus, Trash2, type LucideIcon } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  ClockCounterClockwiseIcon,
+  CoinsIcon,
+  DotsThreeIcon,
+  MinusCircleIcon,
+  MinusIcon,
+  PencilSimpleIcon,
+  PlusCircleIcon,
+  PlusIcon,
+  TrashIcon,
+  TrendDownIcon,
+  TrendUpIcon,
+  type Icon as PhosphorIcon,
+} from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { Reveal } from "cube-motion/react";
 
 import { AddInvestmentDialog } from "@/components/add-investment-dialog";
 import { LogInvestmentTransactionDialog } from "@/components/log-investment-transaction-dialog";
 import { MobileAddInvestmentSheet } from "@/components/mobile/add-investment-sheet";
+import { MobileInvestmentContributionSheet } from "@/components/mobile/investment-contribution-sheet";
 import { MobileLogInvestmentTransactionSheet } from "@/components/mobile/log-investment-transaction-sheet";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,15 +40,21 @@ import { EmptyState } from "@/components/finance/empty-state";
 import { MetricCard } from "@/components/finance/metric-card";
 import { PageHeader, StatStrip } from "@/components/layout/page-header";
 import {
-  MobileCard,
-  MobileEmpty,
-  MobileIconBubble,
-  MobileIconButton,
-  MobilePage,
-  MobilePrimaryButton,
-  MobileSectionHeader,
-  MobileStat,
+  Badge,
+  Button as WlButton,
+  CategoryIcon,
+  EmptyState as WlEmptyState,
+  IconButton,
+  ListCard,
+  ListRow,
+  MobileScreen,
+  SectionHeader,
+  TopBarTitle,
+  type IconComponent,
+  type Tone,
 } from "@/components/mobile/ui";
+import { AmountHeader, ASSET_CLASS_SHORT, DetailRows } from "@/components/wealth-investments/shared";
+import { HoldingChart } from "@/components/wealth-investments/holding-chart";
 import { useAppStore } from "@/lib/store";
 import { calcCurrentValue, calcInvestedValue, calcReturnPct, convertToINR, formatCurrency, formatINR, formatPercent } from "@/lib/calculations";
 import { ASSET_CLASS_LABEL, isUnitBasedAssetClass } from "@/lib/investment-selectors";
@@ -49,10 +70,10 @@ const TX_TYPE_LABEL: Record<InvestmentTransactionType, string> = {
   dividend: "Dividend",
 };
 
-const TX_TYPE_ICON: Record<InvestmentTransactionType, LucideIcon> = {
-  buy: Plus,
-  sell: Minus,
-  dividend: Coins,
+const TX_TYPE_ICON: Record<InvestmentTransactionType, PhosphorIcon> = {
+  buy: PlusIcon,
+  sell: MinusIcon,
+  dividend: CoinsIcon,
 };
 
 const TX_TYPE_TONE: Record<InvestmentTransactionType, string> = {
@@ -61,8 +82,24 @@ const TX_TYPE_TONE: Record<InvestmentTransactionType, string> = {
   dividend: "bg-positive/10 text-positive",
 };
 
+// Mobile history rows (Figma "List row" with a tinted Category icon).
+const TX_ROW_ICON: Record<InvestmentTransactionType, IconComponent> = {
+  buy: PlusCircleIcon,
+  sell: MinusCircleIcon,
+  dividend: CoinsIcon,
+};
+const TX_ROW_TONE: Record<InvestmentTransactionType, Tone> = {
+  buy: "green",
+  sell: "pink",
+  dividend: "amber",
+};
+
 function formatUnits(q: number) {
   return q < 1 ? q.toFixed(4) : q.toLocaleString("en-IN");
+}
+
+function formatTxDate(iso: string) {
+  return new Date(iso).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
 }
 
 export default function InvestmentDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -82,6 +119,7 @@ export default function InvestmentDetailPage({ params }: { params: Promise<{ id:
   const [editingTx, setEditingTx] = React.useState<InvestmentTransaction | null>(null);
   const [mobileEditing, setMobileEditing] = React.useState(false);
   const [mobileLogOpen, setMobileLogOpen] = React.useState(false);
+  const [mobileContributeOpen, setMobileContributeOpen] = React.useState(false);
   const [mobileEditingTx, setMobileEditingTx] = React.useState<InvestmentTransaction | null>(null);
 
   const refetchTransactions = React.useCallback(() => {
@@ -101,24 +139,25 @@ export default function InvestmentDetailPage({ params }: { params: Promise<{ id:
   if (!investment) {
     return (
       <>
-        <MobilePage title={dataLoaded ? "Not found" : "Loading…"} backHref="/investments">
-          <MobileEmpty
-            icon={History}
+        <MobileScreen>
+          <TopBarTitle title={dataLoaded ? "Not found" : "Loading…"} backHref="/investments" />
+          <WlEmptyState
+            icon={ClockCounterClockwiseIcon}
             title={dataLoaded ? "Investment not found" : "Loading…"}
             description={dataLoaded ? "This holding may have been deleted." : "Fetching this holding's details."}
           />
-        </MobilePage>
+        </MobileScreen>
         <div className="hidden space-y-6 lg:block">
           <Link
             href="/investments"
             className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-sm font-medium text-muted-foreground hover:text-foreground"
           >
-            <ArrowLeft className="size-4" /> Back to investments
+            <ArrowLeftIcon className="size-4" /> Back to investments
           </Link>
           <Card>
             <CardContent>
               <EmptyState
-                icon={History}
+                icon={ClockCounterClockwiseIcon}
                 title={dataLoaded ? "Investment not found" : "Loading…"}
                 description={dataLoaded ? "This holding may have been deleted." : "Fetching this holding's details."}
               />
@@ -136,6 +175,7 @@ export default function InvestmentDetailPage({ params }: { params: Promise<{ id:
   const gain = currentValue - invested;
   const returnPct = calcReturnPct(invested, currentValue);
   const accountName = investment.accountId ? accounts.find((a) => a.id === investment.accountId)?.name : undefined;
+  const foreign = investment.currency !== "INR";
   // A holding created before per-transaction tracking (or whose opening
   // position was never logged) has a quantity with nothing behind it in
   // history — offer to back-fill it as the first Buy instead of leaving the
@@ -152,111 +192,105 @@ export default function InvestmentDetailPage({ params }: { params: Promise<{ id:
     toast.success("Transaction removed");
   }
 
-  const detailRows: [string, string][] = [
-    ["Invested", formatCurrency(invested, investment.currency)],
+  const mobileRows: { label: string; value: React.ReactNode; tone?: "danger" | "success" }[] = [
+    { label: "Invested", value: formatCurrency(invested, investment.currency) },
+    { label: "Current value", value: formatCurrency(currentValue, investment.currency) },
     ...(unitBased
-      ? ([
-          ["Units held", formatUnits(investment.quantity)],
-          ["Avg. cost", formatCurrency(investment.averageCost, investment.currency, { decimals: 4 })],
-          ["Latest NAV", formatCurrency(investment.currentPrice, investment.currency, { decimals: 4 })],
-        ] as [string, string][])
-      : ([["Current value", formatCurrency(currentValue, investment.currency)]] as [string, string][])),
+      ? [
+          { label: "Units held", value: formatUnits(investment.quantity) },
+          { label: "Avg. cost", value: formatCurrency(investment.averageCost, investment.currency, { decimals: 4 }) },
+          { label: "Latest price", value: formatCurrency(investment.currentPrice, investment.currency, { decimals: 4 }) },
+        ]
+      : []),
+    ...(foreign
+      ? [
+          { label: "Value in INR", value: formatINR(currentValueINR) },
+          { label: "USD/INR rate", value: `₹${usdInrRate.toFixed(2)}` },
+        ]
+      : []),
+    ...(accountName ? [{ label: "Account", value: accountName }] : []),
   ];
 
   return (
     <>
-      <MobilePage
-        title={investment.name}
-        subtitle={[ASSET_CLASS_LABEL[investment.assetClass], accountName].filter(Boolean).join(" · ")}
-        backHref="/investments"
-        action={<MobileIconButton icon={Pencil} label="Edit holding" onClick={() => setMobileEditing(true)} />}
-      >
-        <MobileCard>
-          <MobileStat
-            label="Current value"
-            value={formatCurrency(currentValue, investment.currency)}
-            caption={investment.currency !== "INR" ? `≈ ${formatINR(currentValueINR)}` : undefined}
-          />
-          <span
-            className={cn(
-              "mt-3 inline-flex rounded-full px-3 py-1 text-[13px] font-semibold tabular-nums",
-              gain >= 0 ? "bg-wl-positive/10 text-wl-positive" : "bg-wl-error/10 text-wl-error"
-            )}
-          >
-            {gain >= 0 ? "+" : "−"}
-            {formatCurrency(Math.abs(gain), investment.currency)} ({formatPercent(returnPct, 1)}) total return
-          </span>
+      <MobileScreen>
+        <TopBarTitle
+          title={investment.name}
+          backHref="/investments"
+          action={<IconButton icon={DotsThreeIcon} weight="bold" label="Edit holding" onClick={() => setMobileEditing(true)} />}
+        />
 
-          <div className="mt-4 divide-y divide-wl-border border-t border-wl-border">
-            {detailRows.map(([label, value]) => (
-              <div key={label} className="flex items-center justify-between py-3">
-                <span className="text-[14px] font-medium text-wl-muted">{label}</span>
-                <span className="text-[14px] font-semibold tabular-nums text-wl-ink">{value}</span>
-              </div>
-            ))}
-          </div>
-        </MobileCard>
+        <AmountHeader
+          label={ASSET_CLASS_SHORT[investment.assetClass]}
+          value={formatCurrency(currentValue, investment.currency)}
+          meta={
+            <div className="flex flex-wrap gap-2">
+              <Badge tone={gain >= 0 ? "success" : "danger"} icon={gain >= 0 ? TrendUpIcon : TrendDownIcon}>
+                {gain >= 0 ? "+" : "−"}
+                {formatCurrency(Math.abs(gain), investment.currency)} all time
+              </Badge>
+              {foreign && <Badge tone="neutral">≈ {formatINR(currentValueINR)}</Badge>}
+            </div>
+          }
+        />
+
+        {unitBased && transactions && transactions.length > 0 && (
+          <HoldingChart transactions={transactions} currentValue={currentValue} returnPct={returnPct} />
+        )}
+
+        <DetailRows rows={mobileRows} className="py-2" />
 
         {unitBased ? (
           <>
-            <MobilePrimaryButton onClick={() => setMobileLogOpen(true)}>
-              <Plus className="size-4" /> Log transaction
-            </MobilePrimaryButton>
-
-            <div className="flex flex-col gap-3">
-              <MobileSectionHeader title="History" />
-              {!transactions ? (
-                <MobileCard className="py-8 text-center text-[14px] font-medium text-wl-muted">Loading…</MobileCard>
-              ) : transactions.length === 0 ? (
-                <MobileEmpty
-                  icon={History}
-                  title={openingBalance ? "No logged history yet" : "No transactions logged yet"}
-                  description={
-                    openingBalance
-                      ? `Shows ${openingBalance.quantity.toLocaleString("en-IN")} units — log that as your opening Buy to start tracking it.`
-                      : "Log your buys, sells and dividends to build this holding's history."
-                  }
-                />
-              ) : (
-                <MobileCard className="py-1">
-                  <Reveal as="div" targets="children" className="divide-y divide-wl-border">
-                    {transactions.map((tx) => (
-                      <button
-                        key={tx.id}
-                        type="button"
-                        onClick={() => setMobileEditingTx(tx)}
-                        className="flex min-h-[64px] w-full items-center gap-3 py-3 text-left"
-                      >
-                        <MobileIconBubble icon={TX_TYPE_ICON[tx.type]} />
-                        <div className="min-w-0 flex-1">
-                          <p className="text-[15px] font-semibold text-wl-ink">{TX_TYPE_LABEL[tx.type]}</p>
-                          <p className="truncate text-[13px] font-medium text-wl-muted">
-                            {new Date(tx.date).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
-                            {tx.type !== "dividend" &&
-                              ` · ${tx.quantity.toLocaleString("en-IN")} units · ${formatCurrency(tx.price, investment.currency, { decimals: 4 })}`}
-                          </p>
-                        </div>
-                        <p className={cn("shrink-0 text-[15px] font-semibold tabular-nums", tx.type === "dividend" ? "text-wl-positive" : "text-wl-ink")}>
-                          {formatCurrency(tx.amount, investment.currency, { decimals: 2 })}
-                        </p>
-                      </button>
-                    ))}
-                  </Reveal>
-                </MobileCard>
-              )}
-            </div>
+            <SectionHeader title="History" />
+            {!transactions ? (
+              <div className="h-[140px] animate-pulse rounded-wl-xl bg-wl-surface" aria-busy />
+            ) : transactions.length === 0 ? (
+              <WlEmptyState
+                icon={ClockCounterClockwiseIcon}
+                title={openingBalance ? "No logged history yet" : "No transactions logged yet"}
+                description={
+                  openingBalance
+                    ? `Shows ${openingBalance.quantity.toLocaleString("en-IN")} units — log that as your opening Buy to start tracking it.`
+                    : "Log your buys, sells and dividends to build this holding's history."
+                }
+              />
+            ) : (
+              <ListCard>
+                <Reveal as="div" targets="children" className="flex flex-col">
+                  {transactions.map((tx) => (
+                    <ListRow
+                      key={tx.id}
+                      onClick={() => setMobileEditingTx(tx)}
+                      leading={<CategoryIcon icon={TX_ROW_ICON[tx.type]} tone={TX_ROW_TONE[tx.type]} />}
+                      title={TX_TYPE_LABEL[tx.type]}
+                      subtitle={
+                        formatTxDate(tx.date) +
+                        (tx.type !== "dividend" ? ` · ${tx.quantity.toLocaleString("en-IN")} units` : "")
+                      }
+                      value={formatCurrency(tx.amount, investment.currency, { decimals: 2 })}
+                    />
+                  ))}
+                </Reveal>
+              </ListCard>
+            )}
           </>
         ) : (
-          <p className="rounded-2xl bg-wl-surface/70 px-4 py-3 text-[13px] font-medium leading-5 text-wl-muted">
-            {ASSET_CLASS_LABEL[investment.assetClass]} holdings track a lump invested amount and current value — use Edit to update it, or
-            record a contribution from the Investments list.
+          <p className="px-1 type-body-s text-wl-fg-3">
+            {ASSET_CLASS_LABEL[investment.assetClass]} holdings track a lump invested amount and current value — log a contribution to add to it, or
+            edit the holding to update its value.
           </p>
         )}
-      </MobilePage>
+
+        <WlButton fullWidth leadingIcon={PlusIcon} onClick={() => (unitBased ? setMobileLogOpen(true) : setMobileContributeOpen(true))}>
+          Log contribution
+        </WlButton>
+      </MobileScreen>
 
       {mobileEditing && (
         <MobileAddInvestmentSheet open={mobileEditing} onOpenChange={setMobileEditing} editInvestment={investment} />
       )}
+      {mobileContributeOpen && <MobileInvestmentContributionSheet open={mobileContributeOpen} onOpenChange={setMobileContributeOpen} />}
       {mobileLogOpen && (
         <MobileLogInvestmentTransactionSheet
           open={mobileLogOpen}
@@ -281,7 +315,7 @@ export default function InvestmentDetailPage({ params }: { params: Promise<{ id:
           href="/investments"
           className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
-          <ArrowLeft className="size-4" /> Back to investments
+          <ArrowLeftIcon className="size-4" /> Back to investments
         </Link>
 
         <PageHeader
@@ -290,7 +324,7 @@ export default function InvestmentDetailPage({ params }: { params: Promise<{ id:
           actions={
             <>
               <Button variant="outline" onClick={() => setEditing(true)}>
-                <Pencil /> Edit
+                <PencilSimpleIcon /> Edit
               </Button>
               {unitBased && (
                 <LogInvestmentTransactionDialog
@@ -299,7 +333,7 @@ export default function InvestmentDetailPage({ params }: { params: Promise<{ id:
                   openingBalance={openingBalance}
                   trigger={
                     <Button>
-                      <Plus /> Log transaction
+                      <PlusIcon /> Log transaction
                     </Button>
                   }
                 />
@@ -307,12 +341,12 @@ export default function InvestmentDetailPage({ params }: { params: Promise<{ id:
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" size="icon" aria-label="More actions">
-                    <MoreHorizontal className="size-4" />
+                    <DotsThreeIcon className="size-4" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem onClick={() => setEditing(true)}>
-                    <Pencil /> Edit
+                    <PencilSimpleIcon /> Edit
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     variant="destructive"
@@ -322,7 +356,7 @@ export default function InvestmentDetailPage({ params }: { params: Promise<{ id:
                       router.push("/investments");
                     }}
                   >
-                    <Trash2 /> Delete
+                    <TrashIcon /> Delete
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -395,7 +429,7 @@ export default function InvestmentDetailPage({ params }: { params: Promise<{ id:
                 <div className="px-6 py-10 text-center text-sm text-muted-foreground">Loading…</div>
               ) : transactions.length === 0 ? (
                 <EmptyState
-                  icon={History}
+                  icon={ClockCounterClockwiseIcon}
                   title={openingBalance ? "This holding has no logged history yet" : "No transactions logged yet"}
                   description={
                     openingBalance
@@ -409,7 +443,7 @@ export default function InvestmentDetailPage({ params }: { params: Promise<{ id:
                       openingBalance={openingBalance}
                       trigger={
                         <Button>
-                          <Plus /> Log transaction
+                          <PlusIcon /> Log transaction
                         </Button>
                       }
                     />
@@ -459,7 +493,7 @@ export default function InvestmentDetailPage({ params }: { params: Promise<{ id:
                                 aria-label="Edit transaction"
                                 onClick={() => setEditingTx(tx)}
                               >
-                                <Pencil className="size-3.5" />
+                                <PencilSimpleIcon className="size-3.5" />
                               </Button>
                               <Button
                                 variant="ghost"
@@ -468,7 +502,7 @@ export default function InvestmentDetailPage({ params }: { params: Promise<{ id:
                                 aria-label="Delete transaction"
                                 onClick={() => handleDeleteTransaction(tx.id)}
                               >
-                                <Trash2 className="size-3.5" />
+                                <TrashIcon className="size-3.5" />
                               </Button>
                             </div>
                           </TableCell>

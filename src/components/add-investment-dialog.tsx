@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Plus } from "lucide-react";
+import { PlusIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -170,7 +170,7 @@ export function AddInvestmentDialog({
         <DialogTrigger asChild>
           {trigger ?? (
             <Button size="sm">
-              <Plus /> Add investment
+              <PlusIcon /> Add investment
             </Button>
           )}
         </DialogTrigger>

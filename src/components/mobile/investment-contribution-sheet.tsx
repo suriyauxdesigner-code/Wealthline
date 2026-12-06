@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { toast } from "sonner";
+import { ChartPieSliceIcon } from "@phosphor-icons/react";
 import { Rise, Morph } from "cube-motion/react";
 
 import { MobileBottomSheet } from "./bottom-sheet";
@@ -9,9 +10,10 @@ import { MobileFieldRow } from "./field-row";
 import { MobileListPicker } from "./list-picker";
 import { MobileDateField } from "./date-field";
 import { MobileDiscardSheet, useDiscardGuard, useIsDirty } from "./discard-guard";
-import { formatINR } from "@/lib/calculations";
-import { isUnitBasedAssetClass } from "@/lib/investment-selectors";
-import { AccountIcon } from "@/components/finance/account-icon";
+import { MobileAccountPickerSheet, AccountFieldIcon } from "./account-picker-sheet";
+import { toISODate } from "./date-picker-sheet";
+import { AmountDisplay, Button, CategoryIcon, Field, TextInput } from "./ui";
+import { ASSET_CLASS_LABEL, isUnitBasedAssetClass } from "@/lib/investment-selectors";
 import { useAppStore } from "@/lib/store";
 
 interface MobileInvestmentContributionSheetProps {
@@ -39,7 +41,7 @@ export function MobileInvestmentContributionSheet({ open, onOpenChange }: Mobile
   const [description, setDescription] = React.useState("Monthly contribution");
   const [sourceAccountId, setSourceAccountId] = React.useState(accounts[0]?.id ?? "");
   const [investmentAccountId, setInvestmentAccountId] = React.useState(valueBasedHoldings[0]?.accountId ?? "");
-  const [date, setDate] = React.useState(new Date().toISOString().slice(0, 10));
+  const [date, setDate] = React.useState(toISODate(new Date()));
   const [notes, setNotes] = React.useState("");
   const [tags, setTags] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
@@ -83,137 +85,104 @@ export function MobileInvestmentContributionSheet({ open, onOpenChange }: Mobile
     }
   }
 
+  const accountOptions = (selectedId: string, onPick: (id: string) => void, title: string, open: boolean, setOpen: (v: boolean) => void) => (
+    <MobileAccountPickerSheet
+      open={open}
+      onOpenChange={setOpen}
+      title={title}
+      accounts={accounts}
+      selectedId={selectedId}
+      onSelect={(id) => {
+        onPick(id);
+        setOpen(false);
+      }}
+    />
+  );
+  const sourceAccount = accounts.find((a) => a.id === sourceAccountId);
+  const investmentAccount = accounts.find((a) => a.id === investmentAccountId);
+
   return (
     <>
-    <MobileBottomSheet open={open} onOpenChange={onOpenChange} onRequestClose={requestClose} title="Investment contribution">
+    <MobileBottomSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      onRequestClose={requestClose}
+      title="Investment contribution"
+      footer={
+        valueBasedHoldings.length > 0 ? (
+          <Button fullWidth disabled={submitting} onClick={handleSubmit}>
+            <Morph active={submitting} off="Save contribution" on="Saving…" />
+          </Button>
+        ) : undefined
+      }
+    >
       {valueBasedHoldings.length === 0 ? (
-        <p className="text-[14px] font-medium leading-5 text-wl-muted">
-          Add an FD, EPF, PPF, or Bonds holding first — contributions apply to those.
-        </p>
+        <p className="type-body-m text-wl-fg-2">Add an FD, EPF, PPF, or Bonds holding first — contributions apply to those.</p>
       ) : (
-        <div className="flex flex-col gap-3">
-          <p className="text-[48px] font-semibold leading-[56px] tracking-[-3.84px] text-wl-ink">{formatINR(Number(amount) || 0)}</p>
-          <div className="flex h-16 flex-col justify-center gap-1 border-b border-wl-border">
-            <label className="text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">Amount</label>
+        <div className="flex flex-col gap-3.5 pb-1">
+          <AmountDisplay meta={selectedHolding ? `${ASSET_CLASS_LABEL[selectedHolding.assetClass]} · ${selectedHolding.name}` : undefined}>
             <input
-              value={amount}
+              value={amount ? `₹${Number(amount).toLocaleString("en-IN")}` : ""}
               onChange={(e) => setAmount(e.target.value.replace(/[^0-9]/g, ""))}
-              placeholder="0"
+              placeholder="₹0"
               inputMode="numeric"
-              className="bg-transparent text-[16px] font-semibold leading-6 tracking-[-0.32px] text-wl-ink placeholder:text-wl-muted focus:outline-none"
+              aria-label="Amount"
+              className="w-full bg-transparent text-center caret-wl-brand outline-none placeholder:text-wl-fg-3"
             />
-          </div>
+          </AmountDisplay>
 
-          <MobileFieldRow label="Holding" value={selectedHolding?.name ?? "Select"} onClick={() => setHoldingPickerOpen(true)} />
-          <div className="flex h-16 flex-col justify-center gap-1 border-b border-wl-border">
-            <label className="text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">Description</label>
-            <input
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className="bg-transparent text-[16px] font-semibold leading-6 tracking-[-0.32px] text-wl-ink placeholder:text-wl-muted focus:outline-none"
-            />
-          </div>
-          <MobileFieldRow label="Source account" value={accounts.find((a) => a.id === sourceAccountId)?.name ?? "Select"} onClick={() => setSourceAccountPickerOpen(true)} />
-          <MobileFieldRow label="Investment account" value={accounts.find((a) => a.id === investmentAccountId)?.name ?? "Select"} onClick={() => setInvestmentAccountPickerOpen(true)} />
+          <MobileFieldRow label="Holding" value={selectedHolding?.name ?? ""} leadingIcon={ChartPieSliceIcon} onClick={() => setHoldingPickerOpen(true)} />
+          <Field label="Description">
+            <TextInput value={description} onChange={(e) => setDescription(e.target.value)} placeholder="e.g. Monthly contribution" />
+          </Field>
+          <MobileFieldRow
+            label="Source account"
+            value={sourceAccount?.name ?? ""}
+            leading={sourceAccount ? <AccountFieldIcon account={sourceAccount} /> : undefined}
+            onClick={() => setSourceAccountPickerOpen(true)}
+          />
+          <MobileFieldRow
+            label="Investment account"
+            value={investmentAccount?.name ?? ""}
+            leading={investmentAccount ? <AccountFieldIcon account={investmentAccount} /> : undefined}
+            onClick={() => setInvestmentAccountPickerOpen(true)}
+          />
 
           <MobileDateField label="Date" value={date} onChange={setDate} />
 
-          <button type="button" onClick={() => setMoreOpen((v) => !v)} className="flex h-14 w-full items-center justify-between text-left">
-            <span className="text-[14px] font-semibold leading-5 tracking-[-0.56px] text-wl-ink">More details</span>
-            <Morph active={moreOpen} off="+" on="−" className="text-[18px] text-wl-muted" />
+          <button type="button" onClick={() => setMoreOpen((v) => !v)} aria-expanded={moreOpen} className="flex w-full items-center gap-3 py-1 text-left">
+            <span className="flex-1 type-label-l text-wl-fg">More details</span>
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-wl-line-subtle bg-wl-surface-2 type-h3 text-wl-fg-2">
+              <Morph active={moreOpen} off="+" on="−" />
+            </span>
           </button>
-          <Rise show={moreOpen} className="flex flex-col gap-3">
-              <div className="flex h-16 flex-col justify-center gap-1 border-b border-wl-border">
-                <label className="text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">Notes</label>
-                <input
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Add a note…"
-                  className="bg-transparent text-[16px] font-semibold leading-6 tracking-[-0.32px] text-wl-ink placeholder:text-wl-muted focus:outline-none"
-                />
-              </div>
-              <div className="flex h-16 flex-col justify-center gap-1 border-b border-wl-border">
-                <label className="text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">Tags</label>
-                <input
-                  value={tags}
-                  onChange={(e) => setTags(e.target.value)}
-                  placeholder="comma, separated"
-                  className="bg-transparent text-[16px] font-semibold leading-6 tracking-[-0.32px] text-wl-ink placeholder:text-wl-muted focus:outline-none"
-                />
-              </div>
+          <Rise show={moreOpen} className="flex flex-col gap-3.5">
+            <Field label="Notes">
+              <TextInput value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Add a note…" />
+            </Field>
+            <Field label="Tags">
+              <TextInput value={tags} onChange={(e) => setTags(e.target.value)} placeholder="comma, separated" />
+            </Field>
           </Rise>
-
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={handleSubmit}
-            className="mt-1 flex h-14 items-center justify-center rounded-full bg-wl-accent text-[15px] font-semibold text-white transition-transform active:scale-[0.98] disabled:bg-wl-disabled disabled:text-wl-muted"
-          >
-            <Morph active={submitting} off="Save contribution" on="Saving…" />
-          </button>
         </div>
       )}
     </MobileBottomSheet>
 
-    {holdingPickerOpen && (
-      <MobileBottomSheet
-        open={holdingPickerOpen}
-        onOpenChange={setHoldingPickerOpen}
-        onRequestClose={() => setHoldingPickerOpen(false)}
-        title="Holding"
-        stacked
-      >
-        <MobileListPicker options={valueBasedHoldings.map((h) => ({ id: h.id, label: h.name }))} selectedId={investmentId} onSelect={selectHolding} />
-      </MobileBottomSheet>
-    )}
+    <MobileBottomSheet open={holdingPickerOpen} onOpenChange={setHoldingPickerOpen} title="Holding" stacked>
+      <MobileListPicker
+        options={valueBasedHoldings.map((h) => ({
+          id: h.id,
+          label: h.name,
+          subtitle: ASSET_CLASS_LABEL[h.assetClass],
+          icon: <CategoryIcon icon={ChartPieSliceIcon} tone="violet" />,
+        }))}
+        selectedId={investmentId}
+        onSelect={selectHolding}
+      />
+    </MobileBottomSheet>
 
-    {sourceAccountPickerOpen && (
-      <MobileBottomSheet
-        open={sourceAccountPickerOpen}
-        onOpenChange={setSourceAccountPickerOpen}
-        onRequestClose={() => setSourceAccountPickerOpen(false)}
-        title="Source account"
-        stacked
-      >
-        <MobileListPicker
-          options={accounts.map((a) => ({
-            id: a.id,
-            label: a.name,
-            subtitle: formatINR(a.balance),
-            icon: <AccountIcon name={a.name} institution={a.institution} group={a.group} className="size-6 shrink-0 text-wl-ink" />,
-          }))}
-          selectedId={sourceAccountId}
-          onSelect={(id) => {
-            setSourceAccountId(id);
-            setSourceAccountPickerOpen(false);
-          }}
-        />
-      </MobileBottomSheet>
-    )}
-
-    {investmentAccountPickerOpen && (
-      <MobileBottomSheet
-        open={investmentAccountPickerOpen}
-        onOpenChange={setInvestmentAccountPickerOpen}
-        onRequestClose={() => setInvestmentAccountPickerOpen(false)}
-        title="Investment account"
-        stacked
-      >
-        <MobileListPicker
-          options={accounts.map((a) => ({
-            id: a.id,
-            label: a.name,
-            subtitle: formatINR(a.balance),
-            icon: <AccountIcon name={a.name} institution={a.institution} group={a.group} className="size-6 shrink-0 text-wl-ink" />,
-          }))}
-          selectedId={investmentAccountId}
-          onSelect={(id) => {
-            setInvestmentAccountId(id);
-            setInvestmentAccountPickerOpen(false);
-          }}
-        />
-      </MobileBottomSheet>
-    )}
+    {accountOptions(sourceAccountId, setSourceAccountId, "Source account", sourceAccountPickerOpen, setSourceAccountPickerOpen)}
+    {accountOptions(investmentAccountId, setInvestmentAccountId, "Investment account", investmentAccountPickerOpen, setInvestmentAccountPickerOpen)}
 
     <MobileDiscardSheet open={confirmOpen} noun="contribution" onKeepEditing={keepEditing} onDiscard={discardChanges} />
     </>

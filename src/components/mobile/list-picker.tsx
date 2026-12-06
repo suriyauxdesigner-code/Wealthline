@@ -1,21 +1,24 @@
 "use client";
 
 import * as React from "react";
-import { Check } from "lucide-react";
+import { CheckIcon } from "@phosphor-icons/react";
 
+import { ListCard } from "./ui";
 import { cn } from "@/lib/utils";
 
 export interface ListPickerOption {
   id: string;
   label: string;
-  /** Shown muted under the label — e.g. an account's balance, matching Figma's "Choose account" sheet. */
+  /** Shown muted under the label — e.g. an account's balance. */
   subtitle?: string;
   icon?: React.ReactNode;
+  /** Right-aligned figure (e.g. a balance). */
+  value?: string;
 }
 
-// Shared list view for in-sheet pickers (category, account, …) — a simple
-// scrollable list with a checkmark on the selected row, matching the
-// "Expense category" screen's pattern.
+// Figma "Selection row" (44:650) list for short in-sheet pickers (holding,
+// debt, account type, …) — rows grouped in a card, the selected one
+// carrying a brand check.
 export function MobileListPicker({
   options,
   selectedId,
@@ -26,22 +29,27 @@ export function MobileListPicker({
   onSelect: (id: string) => void;
 }) {
   return (
-    <div className="flex flex-col">
-      {options.map((o) => (
-        <button
-          key={o.id}
-          type="button"
-          onClick={() => onSelect(o.id)}
-          className={cn("flex items-center gap-3 border-b border-wl-border text-left last:border-b-0", o.subtitle ? "h-16" : "h-14")}
-        >
-          {o.icon}
-          <span className="flex flex-1 flex-col">
-            <span className="text-[16px] font-semibold leading-6 tracking-[-0.32px] text-wl-ink">{o.label}</span>
-            {o.subtitle && <span className="text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">{o.subtitle}</span>}
-          </span>
-          {o.id === selectedId && <Check className="size-5 shrink-0 text-wl-brand" strokeWidth={2.25} />}
-        </button>
-      ))}
-    </div>
+    <ListCard>
+      {options.map((o) => {
+        const selected = o.id === selectedId;
+        return (
+          <button
+            key={o.id}
+            type="button"
+            onClick={() => onSelect(o.id)}
+            aria-pressed={selected}
+            className={cn("flex w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-wl-surface-2", selected && "bg-wl-surface-2")}
+          >
+            {o.icon}
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="truncate type-label-l text-wl-fg">{o.label}</span>
+              {o.subtitle && <span className="truncate type-body-s text-wl-fg-2">{o.subtitle}</span>}
+            </span>
+            {o.value && <span className="shrink-0 type-num-s text-wl-fg-2">{o.value}</span>}
+            <CheckIcon className={cn("size-5 shrink-0 text-wl-fg-brand transition-opacity", selected ? "opacity-100" : "opacity-0")} weight="bold" />
+          </button>
+        );
+      })}
+    </ListCard>
   );
 }

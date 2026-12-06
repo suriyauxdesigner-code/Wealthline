@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { MoreHorizontal, Pencil, Plus, Target, Trash2 } from "lucide-react";
+import { DotsThreeIcon, LightningIcon, PencilSimpleIcon, PlusIcon, TargetIcon, TrashIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { Reveal } from "cube-motion/react";
 
@@ -16,19 +16,22 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Progress } from "@/components/ui/progress";
-import { EmptyState } from "@/components/finance/empty-state";
+import { EmptyState as DesktopEmptyState } from "@/components/finance/empty-state";
 import { MetricCard } from "@/components/finance/metric-card";
 import { PageHeader, StatStrip } from "@/components/layout/page-header";
 import {
-  MobileCard,
-  MobileEmpty,
-  MobileIconButton,
-  MobilePage,
-  MobilePrimaryButton,
-  MobileProgress,
-  MobileSectionHeader,
-  MobileStat,
+  CategoryIcon,
+  EmptyState,
+  IconButton,
+  ListCard,
+  ListRow,
+  MobileScreen,
+  SectionHeader,
+  TopBarLarge,
 } from "@/components/mobile/ui";
+import { FireCard } from "@/components/plan/fire-card";
+import { GoalCard } from "@/components/plan/goal-card";
+import { useCommitments } from "@/components/plan/plan-data";
 import { resolveIcon } from "@/components/finance/icon-map";
 import { useAppStore } from "@/lib/store";
 import { calcGoalProgress, calcRequiredMonthlyContribution, formatINR } from "@/lib/calculations";
@@ -39,91 +42,62 @@ export default function GoalsPage() {
   const { goals, deleteGoal } = useAppStore();
   const [editing, setEditing] = React.useState<Goal | null>(null);
   const [mobileCreateOpen, setMobileCreateOpen] = React.useState(false);
-  const [mobileEditing, setMobileEditing] = React.useState<Goal | null>(null);
+  const commitments = useCommitments();
 
   const totalSaved = goals.reduce((s, g) => s + g.currentAmount, 0);
   const totalTarget = goals.reduce((s, g) => s + g.targetAmount, 0);
   const totalMonthly = goals.reduce((s, g) => s + g.monthlyContribution, 0);
 
+  const recurringSubtitle =
+    commitments.items.length === 0
+      ? "EMIs and repeat payments show up here"
+      : [
+          `${commitments.items.length} ${commitments.items.length === 1 ? "payment" : "payments"}`,
+          commitments.investTotal > 0 ? `${formatINR(commitments.investTotal)} to SIPs` : null,
+          commitments.investTotal === 0 && commitments.emiTotal > 0 ? `${formatINR(commitments.emiTotal)} to EMIs` : null,
+        ]
+          .filter(Boolean)
+          .join(" · ");
+
   return (
     <>
-      <MobilePage
-        title="Goals"
-        subtitle="Make room for what matters."
-        action={<MobileIconButton icon={Plus} variant="dark" label="Add goal" onClick={() => setMobileCreateOpen(true)} />}
-      >
-        {goals.length === 0 ? (
-          <MobileEmpty
-            icon={Target}
-            title="No goals yet"
-            description="Save toward a trip, a home or a safety net — we'll show you what to put aside each month."
-            action={
-              <MobilePrimaryButton onClick={() => setMobileCreateOpen(true)}>
-                <Plus className="size-4" /> Create a goal
-              </MobilePrimaryButton>
-            }
-          />
-        ) : (
-          <>
-            <MobileCard>
-              <MobileStat
-                label="Saved across goals"
-                value={formatINR(totalSaved)}
-                caption={`of ${formatINR(totalTarget)} · ${goals.length} ${goals.length === 1 ? "goal" : "goals"}`}
-              />
-              <MobileProgress value={totalTarget > 0 ? (totalSaved / totalTarget) * 100 : 0} className="mt-4" />
-            </MobileCard>
+      <MobileScreen backdrop>
+        <TopBarLarge
+          title="Plan"
+          eyebrow="Your money, years from now"
+          actions={<IconButton icon={PlusIcon} weight="bold" label="New goal" onClick={() => setMobileCreateOpen(true)} />}
+        />
 
-            <div className="flex flex-col gap-3">
-              <MobileSectionHeader title="Your goals" />
-              <Reveal as="div" targets="children" className="flex flex-col gap-3">
-                {goals.map((goal) => {
-                  const Icon = resolveIcon(goal.icon);
-                  const progress = calcGoalProgress(goal.currentAmount, goal.targetAmount);
-                  const required = calcRequiredMonthlyContribution(goal.currentAmount, goal.targetAmount, goal.targetDate);
-                  const targetDateLabel = new Date(goal.targetDate).toLocaleDateString("en-IN", { month: "long", year: "numeric" });
-                  return (
-                    <MobileCard
-                      as="button"
-                      key={goal.id}
-                      onClick={() => setMobileEditing(goal)}
-                      aria-label={`Edit ${goal.name}`}
-                      className="w-full p-4 transition-transform active:scale-[0.99]"
-                    >
-                      <div className="flex items-center gap-3">
-                        <span
-                          className="flex size-11 shrink-0 items-center justify-center rounded-full"
-                          style={{ backgroundColor: `color-mix(in oklch, var(--${goal.color}) 15%, transparent)` }}
-                        >
-                          <Icon className="size-5" strokeWidth={1.8} style={{ color: `var(--${goal.color})` }} />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-[15px] font-semibold">{goal.name}</p>
-                          <p className="text-[13px] font-medium text-wl-muted">By {targetDateLabel}</p>
-                        </div>
-                        <p className="shrink-0 text-[13px] font-semibold text-wl-muted tabular-nums">{progress.toFixed(0)}%</p>
-                      </div>
-                      <p className="mt-4 text-[26px] font-semibold leading-8 tracking-[-0.9px] tabular-nums">
-                        {formatINR(goal.currentAmount)}
-                        <span className="ml-1.5 text-[13px] font-medium tracking-normal text-wl-muted">of {formatINR(goal.targetAmount)}</span>
-                      </p>
-                      <MobileProgress value={progress} className="mt-3" />
-                      <p className="mt-3 text-[12px] font-medium text-wl-muted">
-                        {goal.monthlyContribution > 0 ? `${formatINR(required)} / month to reach your goal` : "Set a monthly contribution"}
-                      </p>
-                    </MobileCard>
-                  );
-                })}
-              </Reveal>
-            </div>
-          </>
-        )}
-      </MobilePage>
+        <Reveal as="div" targets="children" className="flex flex-col gap-3">
+          <FireCard />
+
+          <SectionHeader title="Goals" actionLabel="+ New" onAction={() => setMobileCreateOpen(true)} />
+          {goals.length === 0 ? (
+            <EmptyState
+              icon={TargetIcon}
+              title="No goals yet"
+              description="Save toward a trip, a laptop or an emergency fund — we'll work out the monthly amount."
+              actionLabel="Create a goal"
+              onAction={() => setMobileCreateOpen(true)}
+            />
+          ) : (
+            goals.map((goal) => <GoalCard key={goal.id} goal={goal} />)
+          )}
+
+          <SectionHeader title="Recurring & EMIs" actionLabel="See all" href="/recurring" />
+          <ListCard>
+            <ListRow
+              href="/recurring"
+              leading={<CategoryIcon icon={LightningIcon} tone="teal" />}
+              title="Committed every month"
+              subtitle={recurringSubtitle}
+              value={formatINR(commitments.total)}
+            />
+          </ListCard>
+        </Reveal>
+      </MobileScreen>
 
       {mobileCreateOpen && <MobileAddGoalSheet open={mobileCreateOpen} onOpenChange={setMobileCreateOpen} />}
-      {mobileEditing && (
-        <MobileAddGoalSheet open={!!mobileEditing} onOpenChange={(v) => !v && setMobileEditing(null)} editGoal={mobileEditing} />
-      )}
 
       <div className="hidden space-y-6 lg:block">
         <PageHeader
@@ -143,7 +117,7 @@ export default function GoalsPage() {
       {goals.length === 0 ? (
         <Card>
           <CardContent>
-            <EmptyState icon={Target} title="No goals yet" description="Create a goal to start tracking progress toward it." action={<AddGoalDialog />} />
+            <DesktopEmptyState icon={TargetIcon} title="No goals yet" description="Create a goal to start tracking progress toward it." action={<AddGoalDialog />} />
           </CardContent>
         </Card>
       ) : (
@@ -164,7 +138,7 @@ export default function GoalsPage() {
                         className="flex size-10 shrink-0 items-center justify-center rounded-full"
                         style={{ backgroundColor: `color-mix(in oklch, var(--${goal.color}) 15%, transparent)` }}
                       >
-                        <Icon className="size-[18px]" style={{ color: `var(--${goal.color})` }} />
+                        <Icon className="size-[18px]" weight="regular" style={{ color: `var(--${goal.color})` }} />
                       </div>
                       <div className="min-w-0">
                         <p className="truncate text-[15px] font-semibold leading-tight">{goal.name}</p>
@@ -174,12 +148,12 @@ export default function GoalsPage() {
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" aria-label={`More actions for ${goal.name}`}>
-                          <MoreHorizontal className="size-4" />
+                          <DotsThreeIcon className="size-4" weight="regular" />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem onClick={() => setEditing(goal)}>
-                          <Pencil /> Edit
+                          <PencilSimpleIcon weight="regular" /> Edit
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           variant="destructive"
@@ -188,7 +162,7 @@ export default function GoalsPage() {
                             toast.success("Goal removed");
                           }}
                         >
-                          <Trash2 /> Delete
+                          <TrashIcon weight="regular" /> Delete
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>

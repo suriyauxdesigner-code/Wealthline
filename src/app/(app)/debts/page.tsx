@@ -1,21 +1,23 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
-  CalendarClock,
-  Car,
-  CreditCard,
-  GraduationCap,
-  Home,
-  MoreHorizontal,
-  Pencil,
-  Percent,
-  Plus,
-  Trash2,
-  User,
-  Wallet,
-  type LucideIcon,
-} from "lucide-react";
+  CalendarDotsIcon,
+  CarIcon,
+  CreditCardIcon,
+  DotsThreeIcon,
+  GraduationCapIcon,
+  HouseIcon,
+  PencilSimpleIcon,
+  PercentIcon,
+  PlusIcon,
+  SparkleIcon,
+  TrashIcon,
+  UserIcon,
+  WalletIcon,
+  type Icon as PhosphorIcon,
+} from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { Reveal } from "cube-motion/react";
 
@@ -33,43 +35,57 @@ import { Progress } from "@/components/ui/progress";
 import { EmptyState } from "@/components/finance/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import {
-  MobileCard,
-  MobileEmpty,
-  MobileIconBubble,
-  MobileIconButton,
-  MobilePage,
-  MobilePrimaryButton,
-  MobileProgress,
-  MobileSectionHeader,
-  MobileStat,
+  Badge,
+  Button as WlButton,
+  CategoryIcon,
+  EmptyState as WlEmptyState,
+  IconButton,
+  MobileScreen,
+  ProgressBar,
+  TopBarTitle,
 } from "@/components/mobile/ui";
+import {
+  addMonths,
+  AmountHeader,
+  LIABILITY_ICON,
+  LIABILITY_LABEL,
+  LIABILITY_TONE,
+  monthsToPayoff,
+  paidOffPct,
+  utilisationPct,
+} from "@/components/wealth-investments/shared";
 import { useAppStore } from "@/lib/store";
 import { formatINR, formatPercent } from "@/lib/calculations";
-import type { Liability } from "@/lib/types";
+import type { Liability, LiabilityType } from "@/lib/types";
 
-const TYPE_LABEL: Record<string, string> = {
-  credit_card: "Credit card",
-  personal_loan: "Personal loan",
-  vehicle_loan: "Vehicle loan",
-  home_loan: "Home loan",
-  education_loan: "Education loan",
-  other: "Other debt",
+const TYPE_LABEL: Record<string, string> = LIABILITY_LABEL;
+
+const TYPE_ICON: Record<string, PhosphorIcon> = {
+  credit_card: CreditCardIcon,
+  personal_loan: UserIcon,
+  vehicle_loan: CarIcon,
+  home_loan: HouseIcon,
+  education_loan: GraduationCapIcon,
+  other: WalletIcon,
 };
 
-const TYPE_ICON: Record<string, LucideIcon> = {
-  credit_card: CreditCard,
-  personal_loan: User,
-  vehicle_loan: Car,
-  home_loan: Home,
-  education_loan: GraduationCap,
-  other: Wallet,
-};
+function debtSubtitle(l: Liability) {
+  if (l.type === "credit_card") return `Credit card · ${formatPercent(l.interestRate, 1)} interest`;
+  const months = monthsToPayoff(l);
+  return [
+    LIABILITY_LABEL[l.type],
+    l.interestRate > 0 ? formatPercent(l.interestRate, 1) : "No-cost",
+    l.monthlyPayment > 0 ? `EMI ${formatINR(l.monthlyPayment)}` : null,
+    months ? `${months} left` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
 
 export default function DebtsPage() {
   const { liabilities, deleteLiability } = useAppStore();
   const [editing, setEditing] = React.useState<Liability | null>(null);
-  const [mobileCreateOpen, setMobileCreateOpen] = React.useState(false);
-  const [mobileEditing, setMobileEditing] = React.useState<Liability | null>(null);
+  const [mobileCreateType, setMobileCreateType] = React.useState<LiabilityType | null>(null);
 
   const totalOutstanding = liabilities.reduce((s, l) => s + l.outstanding, 0);
   const totalMonthlyPayment = liabilities.reduce((s, l) => s + l.monthlyPayment, 0);
@@ -80,82 +96,89 @@ export default function DebtsPage() {
       : 0;
   const overallPaidPct = totalPrincipal > 0 ? Math.max(0, Math.min(100, ((totalPrincipal - totalOutstanding) / totalPrincipal) * 100)) : 0;
 
+  // "Debt-free by …" — the slowest debt's amortised payoff month. Hidden if
+  // any debt's payment doesn't cover its interest (no honest date exists).
+  const payoffMonths = liabilities.filter((l) => l.outstanding > 0).map(monthsToPayoff);
+  const debtFreeDate =
+    payoffMonths.length > 0 && payoffMonths.every((m): m is number => m !== null)
+      ? addMonths(new Date(), Math.max(...payoffMonths))
+      : null;
+
   return (
     <>
-      <MobilePage
-        title="Debts"
-        subtitle={liabilities.length > 0 ? `${liabilities.length} ${liabilities.length === 1 ? "debt" : "debts"} tracked` : "Loans and credit cards"}
-        action={<MobileIconButton icon={Plus} variant="dark" label="Add debt" onClick={() => setMobileCreateOpen(true)} />}
-      >
+      <MobileScreen>
+        <TopBarTitle
+          title="Debts"
+          backHref="/net-worth"
+          action={<IconButton icon={PlusIcon} weight="bold" label="Add debt" onClick={() => setMobileCreateType("personal_loan")} />}
+        />
+
         {liabilities.length === 0 ? (
-          <MobileEmpty
-            icon={CreditCard}
+          <WlEmptyState
+            icon={CreditCardIcon}
             title="No debts yet"
             description="Add a loan or credit card to track what you owe and how fast you're paying it down."
-            action={
-              <MobilePrimaryButton onClick={() => setMobileCreateOpen(true)}>
-                <Plus className="size-4" /> Add a debt
-              </MobilePrimaryButton>
-            }
           />
         ) : (
           <>
-            <MobileCard>
-              <MobileStat
-                label="Total outstanding"
-                value={formatINR(totalOutstanding)}
-                caption={`${formatINR(totalMonthlyPayment)} in monthly payments`}
-              />
-              <MobileProgress value={overallPaidPct} tone="positive" className="mt-4" />
-              <div className="mt-3 flex items-center justify-between text-[12px] font-semibold text-wl-muted">
-                <span>{overallPaidPct.toFixed(0)}% paid off</span>
-                <span>{formatPercent(weightedRate, 1)} blended rate</span>
-              </div>
-            </MobileCard>
+            <AmountHeader
+              label="Total outstanding"
+              value={formatINR(totalOutstanding)}
+              meta={
+                debtFreeDate ? (
+                  <Badge tone="brand" icon={SparkleIcon}>
+                    Debt-free by {debtFreeDate.toLocaleDateString("en-IN", { month: "short", year: "numeric" })}
+                  </Badge>
+                ) : undefined
+              }
+            />
 
-            <div className="flex flex-col gap-3">
-              <MobileSectionHeader title="Your liabilities" />
-              <Reveal as="div" targets="children" className="flex flex-col gap-3">
-                {liabilities.map((l) => {
-                  const paidOffPct = l.principal > 0 ? Math.min(100, ((l.principal - l.outstanding) / l.principal) * 100) : 0;
-                  return (
-                    <MobileCard
-                      as="button"
-                      key={l.id}
-                      onClick={() => setMobileEditing(l)}
-                      aria-label={`Edit ${l.name}`}
-                      className="w-full p-4 transition-transform active:scale-[0.99]"
-                    >
-                      <div className="flex items-center gap-3">
-                        <MobileIconBubble icon={TYPE_ICON[l.type] ?? CreditCard} />
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-[15px] font-semibold">{l.name}</p>
-                          <p className="truncate text-[13px] font-medium text-wl-muted">
-                            {TYPE_LABEL[l.type] ?? l.type} · {formatINR(l.monthlyPayment)}/mo
-                          </p>
-                        </div>
-                        <p className="shrink-0 text-[15px] font-semibold tabular-nums">{formatINR(l.outstanding)}</p>
+            <Reveal as="div" targets="children" className="flex flex-col gap-3">
+              {liabilities.map((l) => {
+                const isCard = l.type === "credit_card";
+                const pct = isCard ? utilisationPct(l) : paidOffPct(l);
+                return (
+                  <Link
+                    key={l.id}
+                    href={`/debts/${l.id}`}
+                    className="flex flex-col gap-3 rounded-wl-lg border border-wl-line-subtle bg-wl-surface p-4 transition-transform active:scale-[0.99]"
+                  >
+                    <div className="flex items-center gap-3">
+                      <CategoryIcon icon={LIABILITY_ICON[l.type]} tone={LIABILITY_TONE[l.type]} />
+                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <p className="truncate type-label-l text-wl-fg">{l.name}</p>
+                        <p className="truncate type-body-s text-wl-fg-2">{debtSubtitle(l)}</p>
                       </div>
-                      <MobileProgress value={paidOffPct} tone="positive" className="mt-3" />
-                      <div className="mt-2 flex items-center justify-between text-[12px] font-medium text-wl-muted">
-                        <span>{paidOffPct.toFixed(0)}% paid off</span>
-                        <span>{formatPercent(l.interestRate, 1)} interest</span>
-                      </div>
-                    </MobileCard>
-                  );
-                })}
-              </Reveal>
-            </div>
+                      <p className="shrink-0 type-num-s text-wl-fg">{formatINR(l.outstanding)}</p>
+                    </div>
+                    <ProgressBar value={pct} tone={isCard ? "brand" : "success"} />
+                    <p className="type-caption text-wl-fg-3">
+                      {isCard
+                        ? `${pct.toFixed(0)}% of ${formatINR(l.principal, { compact: true })} limit used`
+                        : `${pct.toFixed(0)}% paid off`}
+                    </p>
+                  </Link>
+                );
+              })}
+            </Reveal>
           </>
         )}
-      </MobilePage>
 
-      {mobileCreateOpen && <MobileAddLiabilitySheet open={mobileCreateOpen} onOpenChange={setMobileCreateOpen} />}
-      {mobileEditing && (
+        <div className="flex gap-3">
+          <WlButton variant="tertiary" leadingIcon={PlusIcon} className="min-w-0 flex-1" onClick={() => setMobileCreateType("credit_card")}>
+            Credit card
+          </WlButton>
+          <WlButton variant="tertiary" leadingIcon={PlusIcon} className="min-w-0 flex-1" onClick={() => setMobileCreateType("personal_loan")}>
+            Loan
+          </WlButton>
+        </div>
+      </MobileScreen>
+
+      {mobileCreateType && (
         <MobileAddLiabilitySheet
-          open={!!mobileEditing}
-          onOpenChange={(v) => !v && setMobileEditing(null)}
-          editLiability={mobileEditing}
+          open={!!mobileCreateType}
+          onOpenChange={(v) => !v && setMobileCreateType(null)}
+          defaultType={mobileCreateType}
         />
       )}
 
@@ -182,9 +205,9 @@ export default function DebtsPage() {
               </div>
               <div className="grid grid-cols-3 gap-3">
                 {[
-                  { label: "Monthly payments", value: formatINR(totalMonthlyPayment, { compact: true }), icon: CalendarClock },
-                  { label: "Blended rate", value: formatPercent(weightedRate, 1), icon: Percent },
-                  { label: "Debts tracked", value: String(liabilities.length), icon: CreditCard },
+                  { label: "Monthly payments", value: formatINR(totalMonthlyPayment, { compact: true }), icon: CalendarDotsIcon },
+                  { label: "Blended rate", value: formatPercent(weightedRate, 1), icon: PercentIcon },
+                  { label: "Debts tracked", value: String(liabilities.length), icon: CreditCardIcon },
                 ].map((m) => (
                   <div key={m.label} className="rounded-2xl bg-white/12 p-4 backdrop-blur">
                     <m.icon className="size-4 text-white/80" />
@@ -201,7 +224,7 @@ export default function DebtsPage() {
         <Card>
           <CardContent>
             <EmptyState
-              icon={CreditCard}
+              icon={CreditCardIcon}
               title="No debts yet"
               description="Add a loan or credit card to start tracking what you owe — and to link payments to it from Transactions."
               action={<AddLiabilityDialog />}
@@ -212,7 +235,7 @@ export default function DebtsPage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {liabilities.map((l) => {
             const paidOffPct = l.principal > 0 ? Math.min(100, ((l.principal - l.outstanding) / l.principal) * 100) : 0;
-            const TypeIcon = TYPE_ICON[l.type] ?? CreditCard;
+            const TypeIcon = TYPE_ICON[l.type] ?? CreditCardIcon;
             return (
               <Card key={l.id} className="gap-4 py-5">
                 <CardContent className="space-y-4 px-6">
@@ -222,19 +245,19 @@ export default function DebtsPage() {
                         <TypeIcon className="size-[18px]" />
                       </div>
                       <div className="min-w-0">
-                        <p className="truncate text-[15px] font-semibold leading-tight">{l.name}</p>
+                        <Link href={`/debts/${l.id}`} className="block truncate text-[15px] font-semibold leading-tight hover:underline">{l.name}</Link>
                         <p className="text-xs text-muted-foreground">{TYPE_LABEL[l.type] ?? l.type}</p>
                       </div>
                     </div>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" aria-label={`More actions for ${l.name}`}>
-                          <MoreHorizontal className="size-4" />
+                          <DotsThreeIcon className="size-4" />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem onClick={() => setEditing(l)}>
-                          <Pencil /> Edit
+                          <PencilSimpleIcon /> Edit
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           variant="destructive"
@@ -243,7 +266,7 @@ export default function DebtsPage() {
                             toast.success("Debt removed");
                           }}
                         >
-                          <Trash2 /> Delete
+                          <TrashIcon /> Delete
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>

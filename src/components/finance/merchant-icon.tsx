@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import type { IconWeight } from "@phosphor-icons/react";
 
 import { getBrandLogoUrl } from "@/lib/brandfetch";
 import { getCachedBrand } from "@/lib/merchant-brand-cache";
@@ -39,6 +40,8 @@ interface MerchantIconProps {
   className?: string;
   style?: React.CSSProperties;
   strokeWidth?: number;
+  /** Phosphor weight for the category-icon fallback (mobile uses "fill"). */
+  weight?: IconWeight;
 }
 
 // Resolves a transaction's icon in priority order: a Brandfetch logo the
@@ -48,7 +51,7 @@ interface MerchantIconProps {
 // transaction's merchant is shown, so every call site stays in sync as the
 // merchant database grows. The cache lookup is deferred to a mount effect
 // (it reads localStorage) so server and first-paint client markup match.
-export function MerchantIcon({ merchant, categoryIcon, className, style, strokeWidth }: MerchantIconProps) {
+export function MerchantIcon({ merchant, categoryIcon, className, style, strokeWidth, weight }: MerchantIconProps) {
   const [cachedDomain, setCachedDomain] = React.useState<string | null>(null);
 
   React.useEffect(() => {
@@ -62,7 +65,7 @@ export function MerchantIcon({ merchant, categoryIcon, className, style, strokeW
       <path d={brand.path} />
     </svg>
   ) : (
-    React.createElement(resolveIcon(categoryIcon), { className, style, strokeWidth })
+    React.createElement(resolveIcon(categoryIcon), { className, style, weight: weight ?? (strokeWidth ? "regular" : "fill") })
   );
 
   return <BrandLogo domain={cachedDomain} fallback={fallback} className={className} style={style} />;

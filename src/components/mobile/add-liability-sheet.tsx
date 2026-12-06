@@ -5,9 +5,9 @@ import { toast } from "sonner";
 import { Morph } from "cube-motion/react";
 
 import { MobileBottomSheet } from "./bottom-sheet";
-import { MobileFieldRow } from "./field-row";
-import { MobileListPicker } from "./list-picker";
 import { MobileDiscardSheet, useDiscardGuard, useIsDirty } from "./discard-guard";
+import { Button, ChipGroup, Field, TextInput } from "./ui";
+import { LIABILITY_ICON } from "@/components/wealth-investments/shared";
 import { useAppStore } from "@/lib/store";
 import type { Liability, LiabilityType } from "@/lib/types";
 
@@ -24,17 +24,18 @@ interface MobileAddLiabilitySheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   editLiability?: Liability;
+  /** Pre-selected type for a new debt (Debts › "+ Credit card" / "+ Loan"). */
+  defaultType?: LiabilityType;
 }
 
-export function MobileAddLiabilitySheet({ open, onOpenChange, editLiability }: MobileAddLiabilitySheetProps) {
+export function MobileAddLiabilitySheet({ open, onOpenChange, editLiability, defaultType = "personal_loan" }: MobileAddLiabilitySheetProps) {
   const isEdit = !!editLiability;
   const addLiability = useAppStore((s) => s.addLiability);
   const updateLiability = useAppStore((s) => s.updateLiability);
   const deleteLiability = useAppStore((s) => s.deleteLiability);
 
-  const [typePickerOpen, setTypePickerOpen] = React.useState(false);
   const [name, setName] = React.useState(editLiability?.name ?? "");
-  const [type, setType] = React.useState<LiabilityType>(editLiability?.type ?? "personal_loan");
+  const [type, setType] = React.useState<LiabilityType>(editLiability?.type ?? defaultType);
   const [principal, setPrincipal] = React.useState(editLiability ? String(editLiability.principal) : "");
   const [outstanding, setOutstanding] = React.useState(editLiability ? String(editLiability.outstanding) : "");
   const [interestRate, setInterestRate] = React.useState(editLiability ? String(editLiability.interestRate) : "");
@@ -43,6 +44,7 @@ export function MobileAddLiabilitySheet({ open, onOpenChange, editLiability }: M
 
   const isDirty = useIsDirty({ name, type, principal, outstanding, interestRate, monthlyPayment });
   const { confirmOpen, requestClose, keepEditing, discardChanges } = useDiscardGuard(isDirty, () => onOpenChange(false));
+  const isCard = type === "credit_card";
 
   async function handleSubmit() {
     const numericPrincipal = Number(principal);
@@ -80,99 +82,77 @@ export function MobileAddLiabilitySheet({ open, onOpenChange, editLiability }: M
     onOpenChange(false);
   }
 
-  const title = isEdit ? "Edit liability" : "Add liability";
+  const title = isEdit ? "Edit debt" : isCard ? "Add credit card" : "Add loan";
 
   return (
     <>
-    <MobileBottomSheet open={open} onOpenChange={onOpenChange} onRequestClose={requestClose} title={title}>
-        <div className="flex flex-col gap-3">
-          <div className="flex h-16 flex-col justify-center gap-1 border-b border-wl-border">
-            <label className="text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">Name</label>
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Camera"
-              className="bg-transparent text-[16px] font-semibold leading-6 tracking-[-0.32px] text-wl-ink placeholder:text-wl-muted focus:outline-none"
-            />
+      <MobileBottomSheet
+        open={open}
+        onOpenChange={onOpenChange}
+        onRequestClose={requestClose}
+        title={title}
+        footer={
+          <Button fullWidth disabled={submitting} onClick={handleSubmit}>
+            <Morph active={submitting} off={isEdit ? "Save changes" : "Add debt"} on="Saving…" />
+          </Button>
+        }
+      >
+        <div className="flex flex-col gap-3.5 pb-1">
+          <ChipGroup
+            className="-mx-5 px-5"
+            options={TYPE_OPTIONS.map((o) => ({ value: o.value, label: o.label, icon: LIABILITY_ICON[o.value] }))}
+            value={type}
+            onChange={setType}
+          />
+          <Field label="Name">
+            <TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder={isCard ? "e.g. IDFC Credit card" : "e.g. Personal loan · HDFC"} />
+          </Field>
+          <div className="flex gap-2.5">
+            <Field label={isCard ? "Credit limit" : "Principal"} className="min-w-0 flex-1">
+              <TextInput
+                value={principal}
+                onChange={(e) => setPrincipal(e.target.value.replace(/[^0-9]/g, ""))}
+                placeholder="₹0"
+                inputMode="numeric"
+              />
+            </Field>
+            <Field label="Outstanding" className="min-w-0 flex-1">
+              <TextInput
+                value={outstanding}
+                onChange={(e) => setOutstanding(e.target.value.replace(/[^0-9]/g, ""))}
+                placeholder={principal || "Same"}
+                inputMode="numeric"
+              />
+            </Field>
           </div>
-          <MobileFieldRow label="Type" value={TYPE_OPTIONS.find((o) => o.value === type)?.label ?? "Select"} onClick={() => setTypePickerOpen(true)} />
-          <div className="flex h-16 flex-col justify-center gap-1 border-b border-wl-border">
-            <label className="text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">Principal</label>
-            <input
-              value={principal}
-              onChange={(e) => setPrincipal(e.target.value.replace(/[^0-9]/g, ""))}
-              placeholder="0"
-              inputMode="numeric"
-              className="bg-transparent text-[16px] font-semibold leading-6 tracking-[-0.32px] text-wl-ink placeholder:text-wl-muted focus:outline-none"
-            />
-          </div>
-          <div className="flex h-16 flex-col justify-center gap-1 border-b border-wl-border">
-            <label className="text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">Outstanding balance</label>
-            <input
-              value={outstanding}
-              onChange={(e) => setOutstanding(e.target.value.replace(/[^0-9]/g, ""))}
-              placeholder={principal || "Same as principal"}
-              inputMode="numeric"
-              className="bg-transparent text-[16px] font-semibold leading-6 tracking-[-0.32px] text-wl-ink placeholder:text-wl-muted focus:outline-none"
-            />
-          </div>
-          <div className="flex h-16 flex-col justify-center gap-1 border-b border-wl-border">
-            <label className="text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">Interest rate</label>
-            <input
-              value={interestRate}
-              onChange={(e) => setInterestRate(e.target.value.replace(/[^0-9.]/g, ""))}
-              placeholder="0% per year"
-              inputMode="decimal"
-              className="bg-transparent text-[16px] font-semibold leading-6 tracking-[-0.32px] text-wl-ink placeholder:text-wl-muted focus:outline-none"
-            />
-          </div>
-          <div className="flex h-16 flex-col justify-center gap-1 border-b border-wl-border">
-            <label className="text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">Monthly payment</label>
-            <input
-              value={monthlyPayment}
-              onChange={(e) => setMonthlyPayment(e.target.value.replace(/[^0-9]/g, ""))}
-              placeholder="0"
-              inputMode="numeric"
-              className="bg-transparent text-[16px] font-semibold leading-6 tracking-[-0.32px] text-wl-ink placeholder:text-wl-muted focus:outline-none"
-            />
+          <div className="flex gap-2.5">
+            <Field label="Interest rate (% / year)" className="min-w-0 flex-1">
+              <TextInput
+                value={interestRate}
+                onChange={(e) => setInterestRate(e.target.value.replace(/[^0-9.]/g, ""))}
+                placeholder="0%"
+                inputMode="decimal"
+              />
+            </Field>
+            <Field label={isCard ? "Monthly payment" : "EMI"} className="min-w-0 flex-1">
+              <TextInput
+                value={monthlyPayment}
+                onChange={(e) => setMonthlyPayment(e.target.value.replace(/[^0-9]/g, ""))}
+                placeholder="₹0"
+                inputMode="numeric"
+              />
+            </Field>
           </div>
 
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={handleSubmit}
-            className="mt-1 flex h-14 items-center justify-center rounded-full bg-wl-accent text-[15px] font-semibold text-white transition-transform active:scale-[0.98] disabled:bg-wl-disabled disabled:text-wl-muted"
-          >
-            <Morph active={submitting} off={isEdit ? "Save changes" : "Add liability"} on="Saving…" />
-          </button>
           {isEdit && (
-            <button type="button" onClick={handleDelete} className="flex h-11 items-center justify-center text-[14px] font-semibold text-wl-error">
+            <Button variant="ghost" size="m" fullWidth className="text-wl-fg-danger" onClick={handleDelete}>
               Delete debt
-            </button>
+            </Button>
           )}
         </div>
-    </MobileBottomSheet>
-
-    {typePickerOpen && (
-      <MobileBottomSheet
-        open={typePickerOpen}
-        onOpenChange={setTypePickerOpen}
-        onRequestClose={() => setTypePickerOpen(false)}
-        title="Debt type"
-        stacked
-      >
-        <MobileListPicker
-          options={TYPE_OPTIONS.map((o) => ({ id: o.value, label: o.label }))}
-          selectedId={type}
-          onSelect={(id) => {
-            setType(id as LiabilityType);
-            setTypePickerOpen(false);
-          }}
-        />
       </MobileBottomSheet>
-    )}
 
-    <MobileDiscardSheet open={confirmOpen} noun="liability" onKeepEditing={keepEditing} onDiscard={discardChanges} />
+      <MobileDiscardSheet open={confirmOpen} noun="liability" onKeepEditing={keepEditing} onDiscard={discardChanges} />
     </>
   );
 }

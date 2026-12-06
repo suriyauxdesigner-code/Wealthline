@@ -2,37 +2,52 @@
 
 import * as React from "react";
 import { toast } from "sonner";
+import { CaretDownIcon } from "@phosphor-icons/react";
 
 import { MobileBottomSheet } from "./bottom-sheet";
 import { MobileDiscardSheet, useDiscardGuard, useIsDirty } from "./discard-guard";
+import { Button, Field, fieldBoxClass } from "./ui";
+import { compactINR, useInvestedTotal } from "@/components/plan/plan-data";
+import { projectFire } from "@/lib/calculations";
 import { useAppStore } from "@/lib/store";
+import type { FIREProfile } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
-function NumberField({
+const SWR_OPTIONS = [3, 3.5, 4, 4.5, 5];
+
+/** Figma "Input" with an inline suffix ("% p.a.", "in today's money"). */
+function NumberInput({
   label,
   value,
   onChange,
+  prefix,
   suffix,
   decimal,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
+  prefix?: string;
   suffix?: string;
   decimal?: boolean;
 }) {
   return (
-    <div className="flex h-16 flex-col justify-center gap-1 border-b border-wl-border">
-      <label className="text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">{label}</label>
-      <div className="flex items-center gap-1">
-        <input
-          value={value}
-          onChange={(e) => onChange(e.target.value.replace(decimal ? /[^0-9.]/g : /[^0-9]/g, ""))}
-          inputMode={decimal ? "decimal" : "numeric"}
-          className="w-full bg-transparent text-[16px] font-semibold leading-6 tracking-[-0.32px] text-wl-ink focus:outline-none"
-        />
-        {suffix && <span className="shrink-0 text-[16px] font-semibold leading-6 tracking-[-0.32px] text-wl-muted">{suffix}</span>}
-      </div>
-    </div>
+    <Field label={label} className="min-w-0 flex-1">
+      <label className={fieldBoxClass}>
+        <span className="flex min-w-0 flex-1 items-center gap-1">
+          {prefix && <span className="text-wl-fg">{prefix}</span>}
+          <input
+            value={value}
+            onChange={(e) => onChange(e.target.value.replace(decimal ? /[^0-9.]/g : /[^0-9]/g, ""))}
+            inputMode={decimal ? "decimal" : "numeric"}
+            size={Math.max(1, value.length)}
+            className="min-w-0 bg-transparent outline-none"
+            aria-label={label}
+          />
+          {suffix && <span className="truncate text-wl-fg">{suffix}</span>}
+        </span>
+      </label>
+    </Field>
   );
 }
 
@@ -41,102 +56,131 @@ interface MobileFireAssumptionsSheetProps {
   onOpenChange: (open: boolean) => void;
 }
 
-// Mirrors Figma's 2-step "Edit assumptions" wizard — desktop's FIRE page
-// keeps the live-slider simulator; mobile sets assumptions once and reviews
-// the resulting target, updating the same fireProfile store record either way.
+// Figma "Sheet · Edit FIRE assumptions": one screen of inputs with a live
+// result (target corpus + freedom age) before saving to the same fireProfile
+// record desktop's simulator edits.
 export function MobileFireAssumptionsSheet({ open, onOpenChange }: MobileFireAssumptionsSheetProps) {
   const fireProfile = useAppStore((s) => s.fireProfile);
   const updateFireProfile = useAppStore((s) => s.updateFireProfile);
+  const invested = useInvestedTotal();
 
-  const [step, setStep] = React.useState<1 | 2>(1);
   const [currentAge, setCurrentAge] = React.useState(String(fireProfile.currentAge));
   const [targetAge, setTargetAge] = React.useState(String(fireProfile.targetAge));
-  const [lifeExpectancy, setLifeExpectancy] = React.useState(String(fireProfile.lifeExpectancy));
   const [monthlySpending, setMonthlySpending] = React.useState(String(Math.round(fireProfile.annualExpenses / 12)));
-  const [withdrawalRate, setWithdrawalRate] = React.useState(String(fireProfile.withdrawalRate));
-  const [monthlyInvestment, setMonthlyInvestment] = React.useState(String(fireProfile.monthlyInvestment));
   const [expectedReturn, setExpectedReturn] = React.useState(String(fireProfile.expectedReturn));
   const [inflation, setInflation] = React.useState(String(fireProfile.inflation));
+  const [withdrawalRate, setWithdrawalRate] = React.useState(String(fireProfile.withdrawalRate));
+  const [monthlyInvestment, setMonthlyInvestment] = React.useState(String(fireProfile.monthlyInvestment));
   const [incomeGrowth, setIncomeGrowth] = React.useState(String(fireProfile.incomeGrowth));
 
-  const isDirty = useIsDirty({
-    currentAge,
-    targetAge,
-    lifeExpectancy,
-    monthlySpending,
-    withdrawalRate,
-    monthlyInvestment,
-    expectedReturn,
-    inflation,
-    incomeGrowth,
-  });
+  const isDirty = useIsDirty({ currentAge, targetAge, monthlySpending, expectedReturn, inflation, withdrawalRate, monthlyInvestment, incomeGrowth });
   const { confirmOpen, requestClose, keepEditing, discardChanges } = useDiscardGuard(isDirty, () => onOpenChange(false));
 
-  function handleUpdate() {
-    updateFireProfile({
-      currentAge: Number(currentAge) || 0,
-      targetAge: Number(targetAge) || 0,
-      lifeExpectancy: Number(lifeExpectancy) || 0,
-      annualExpenses: (Number(monthlySpending) || 0) * 12,
-      withdrawalRate: Number(withdrawalRate) || 0,
-      monthlyInvestment: Number(monthlyInvestment) || 0,
-      expectedReturn: Number(expectedReturn) || 0,
-      inflation: Number(inflation) || 0,
-      incomeGrowth: Number(incomeGrowth) || 0,
-    });
+  const draft: FIREProfile = {
+    ...fireProfile,
+    currentAge: Number(currentAge) || 0,
+    targetAge: Number(targetAge) || 0,
+    annualExpenses: (Number(monthlySpending) || 0) * 12,
+    expectedReturn: Number(expectedReturn) || 0,
+    inflation: Number(inflation) || 0,
+    withdrawalRate: Number(withdrawalRate) || 0,
+    monthlyInvestment: Number(monthlyInvestment) || 0,
+    incomeGrowth: Number(incomeGrowth) || 0,
+  };
+  const valid = draft.currentAge > 0 && draft.targetAge > draft.currentAge && draft.withdrawalRate > 0;
+  const result = valid ? projectFire(draft, invested) : null;
+
+  const swrOptions = SWR_OPTIONS.includes(Number(withdrawalRate)) ? SWR_OPTIONS : [...SWR_OPTIONS, Number(withdrawalRate)].sort((a, b) => a - b);
+
+  function handleSave() {
+    if (!valid) return;
+    const { id: _id, ...patch } = draft;
+    void _id;
+    updateFireProfile(patch);
     toast.success("FIRE plan updated");
     onOpenChange(false);
   }
 
+  let freedomLine = "—";
+  if (result) {
+    if (result.fireAge === null) freedomLine = `Out of reach · needs ${compactINR(result.requiredMonthlyInvestment)}/mo`;
+    else if (result.fireAge > draft.targetAge)
+      freedomLine = `${result.fireAge} → ${draft.targetAge} needs ${compactINR(result.requiredMonthlyInvestment)}/mo`;
+    else freedomLine = `${result.fireAge} · on track for ${draft.targetAge}`;
+  }
+
   return (
     <>
-    <MobileBottomSheet
-      open={open}
-      onOpenChange={(v) => {
-        onOpenChange(v);
-        if (!v) setStep(1);
-      }}
-      onRequestClose={requestClose}
-      title={step === 1 ? "Edit assumptions" : "Financial assumptions"}
-    >
-      <p className="text-[14px] font-semibold leading-5 tracking-[-0.56px] text-wl-muted">
-        {step === 1 ? "1 of 2 · Your retirement plan" : "2 of 2 · Use your own assumptions"}
-      </p>
-      <div className="mt-3 flex flex-col gap-3">
-        {step === 1 ? (
-          <>
-            <NumberField label="Current age" value={currentAge} onChange={setCurrentAge} />
-            <NumberField label="Target retirement age" value={targetAge} onChange={setTargetAge} />
-            <NumberField label="Plan until age" value={lifeExpectancy} onChange={setLifeExpectancy} />
-            <NumberField label="Monthly retirement spending" value={monthlySpending} onChange={setMonthlySpending} />
-            <NumberField label="Withdrawal rate" value={withdrawalRate} onChange={setWithdrawalRate} suffix="% / year" decimal />
-            <button
-              type="button"
-              onClick={() => setStep(2)}
-              className="mt-1 flex h-14 items-center justify-center rounded-full bg-wl-accent text-[15px] font-semibold text-white transition-transform active:scale-[0.98]"
-            >
-              Next · Financial assumptions
-            </button>
-          </>
-        ) : (
-          <>
-            <NumberField label="Monthly investment" value={monthlyInvestment} onChange={setMonthlyInvestment} />
-            <NumberField label="Expected annual return" value={expectedReturn} onChange={setExpectedReturn} suffix="%" decimal />
-            <NumberField label="Annual inflation" value={inflation} onChange={setInflation} suffix="%" decimal />
-            <NumberField label="Annual contribution growth" value={incomeGrowth} onChange={setIncomeGrowth} suffix="%" decimal />
-            <button
-              type="button"
-              onClick={handleUpdate}
-              className="mt-1 flex h-14 items-center justify-center rounded-full bg-wl-accent text-[15px] font-semibold text-white transition-transform active:scale-[0.98]"
-            >
-              Update plan
-            </button>
-          </>
-        )}
-      </div>
-    </MobileBottomSheet>
+      <MobileBottomSheet
+        open={open}
+        onOpenChange={onOpenChange}
+        onRequestClose={requestClose}
+        title="Assumptions"
+        footer={
+          <Button fullWidth disabled={!valid} onClick={handleSave}>
+            Save &amp; recalculate
+          </Button>
+        }
+      >
+        <div className="flex flex-col gap-3.5 pb-1">
+          <p className="type-body-s text-wl-fg-3">Change these to see your freedom age update</p>
+          <div className="flex gap-2.5">
+            <NumberInput label="Current age" value={currentAge} onChange={setCurrentAge} />
+            <NumberInput label="Target age" value={targetAge} onChange={setTargetAge} />
+          </div>
+          <NumberInput
+            label="Monthly spend in retirement"
+            value={monthlySpending ? Number(monthlySpending).toLocaleString("en-IN") : ""}
+            onChange={setMonthlySpending}
+            prefix="₹"
+            suffix="in today’s money"
+          />
+          <div className="flex gap-2.5">
+            <NumberInput label="Expected return" value={expectedReturn} onChange={setExpectedReturn} suffix="% p.a." decimal />
+            <NumberInput label="Inflation" value={inflation} onChange={setInflation} suffix="% p.a." decimal />
+          </div>
+          <div className="flex gap-2.5">
+            <NumberInput
+              label="Monthly investment"
+              value={monthlyInvestment ? Number(monthlyInvestment).toLocaleString("en-IN") : ""}
+              onChange={setMonthlyInvestment}
+              prefix="₹"
+            />
+            <NumberInput label="Yearly step-up" value={incomeGrowth} onChange={setIncomeGrowth} suffix="%" decimal />
+          </div>
+          <Field label="Safe withdrawal rate">
+            <label className={cn(fieldBoxClass, "relative")}>
+              <span className="min-w-0 flex-1 truncate">{withdrawalRate}%</span>
+              <CaretDownIcon className="size-5 shrink-0 text-wl-fg" weight="bold" />
+              <select
+                value={withdrawalRate}
+                onChange={(e) => setWithdrawalRate(e.target.value)}
+                aria-label="Safe withdrawal rate"
+                className="absolute inset-0 cursor-pointer opacity-0"
+              >
+                {swrOptions.map((o) => (
+                  <option key={o} value={String(o)}>
+                    {o}%
+                  </option>
+                ))}
+              </select>
+            </label>
+          </Field>
 
-    <MobileDiscardSheet open={confirmOpen} noun="assumptions" onKeepEditing={keepEditing} onDiscard={discardChanges} />
+          <div className="flex flex-col rounded-wl-xl border border-wl-line-subtle bg-wl-surface px-4 py-1">
+            <div className="flex items-center justify-between gap-3 border-b border-wl-line-subtle py-3.25">
+              <p className="type-body-m text-wl-fg-2">Target corpus</p>
+              <p className="type-label-l text-wl-fg">{result ? compactINR(result.fireNumberToday) : "—"}</p>
+            </div>
+            <div className="flex items-center justify-between gap-3 py-3.25">
+              <p className="shrink-0 type-body-m text-wl-fg-2">Freedom age</p>
+              <p className="truncate type-label-l text-wl-fg-brand">{freedomLine}</p>
+            </div>
+          </div>
+        </div>
+      </MobileBottomSheet>
+
+      <MobileDiscardSheet open={confirmOpen} noun="assumptions" onKeepEditing={keepEditing} onDiscard={discardChanges} />
     </>
   );
 }

@@ -1,27 +1,20 @@
 "use client";
 
 import * as React from "react";
-import { Flame, SlidersHorizontal, Sparkles } from "lucide-react";
+import { FireIcon, LightningIcon, SlidersHorizontalIcon, SparkleIcon } from "@phosphor-icons/react";
+import { Reveal, Rise } from "cube-motion/react";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
-import { FireProjectionChart } from "@/components/finance/fire-projection-chart";
+import { FireProjectionChart, FirePaceChart, fireAxisAges } from "@/components/finance/fire-projection-chart";
 import { FinancialHealthCard } from "@/components/finance/financial-health-card";
 import { MobileFireAssumptionsSheet } from "@/components/mobile/fire-assumptions-sheet";
 import { PageHeader, StatStrip } from "@/components/layout/page-header";
-import {
-  MobileCard,
-  MobileIconBubble,
-  MobileIconButton,
-  MobilePage,
-  MobilePrimaryButton,
-  MobileProgress,
-  MobileSectionHeader,
-  MobileStat,
-} from "@/components/mobile/ui";
+import { Badge, Card as MobileCard, IconButton, MobileScreen, SectionHeader, TopBarTitle } from "@/components/mobile/ui";
+import { useInvestedTotal } from "@/components/plan/plan-data";
 import { useAppStore } from "@/lib/store";
 import { formatINR, formatPercent, projectFire, calcFinancialHealth } from "@/lib/calculations";
 import { cashFlowForMonth, getCurrentMonthKey, totalSpendForMonth } from "@/lib/selectors";
@@ -31,9 +24,9 @@ export default function FirePage() {
   const { fireProfile, updateFireProfile, accounts, liabilities, transactions } = useAppStore();
   const [mobileEditOpen, setMobileEditOpen] = React.useState(false);
 
-  const investmentsTotal = accounts
-    .filter((a) => a.group === "investment" || a.group === "other")
-    .reduce((s, a) => s + a.balance, 0);
+  // Live invested total (holdings at current prices, else investment-account
+  // balances) — the same number the Plan tab's FIRE card shows.
+  const investmentsTotal = useInvestedTotal();
   const cashTotal = accounts
     .filter((a) => (a.group === "cash" || a.group === "bank") && !a.isLiabilityAccount)
     .reduce((s, a) => s + a.balance, 0);
@@ -86,74 +79,80 @@ export default function FirePage() {
   const yearsGap = projection.fireAge !== null ? Math.abs(projection.fireAge - fireProfile.targetAge) : null;
   const statusLabel = projection.fireAge === null ? "Out of reach at this pace" : onTrack ? "On track" : "Behind target";
 
-  const mobileAssumptions: [string, string][] = [
+
+  const assumptionRows: [string, string][] = [
     ["Current age", String(fireProfile.currentAge)],
-    ["Target retirement age", String(fireProfile.targetAge)],
-    ["Monthly retirement spending", formatINR(monthlyExpenses)],
-    ["Withdrawal rate", `${formatPercent(fireProfile.withdrawalRate, 1)} / year`],
+    ["Target age", String(fireProfile.targetAge)],
+    ["Retirement spending", `${formatINR(monthlyExpenses)}/mo`],
+    ["Expected return", `${fireProfile.expectedReturn}%`],
+    ["Inflation", `${fireProfile.inflation}%`],
+    ["Withdrawal rate", `${fireProfile.withdrawalRate}%`],
   ];
+  const axisAges = fireAxisAges(projection.points, projection.fireAge, 6);
+  const sipGap = projection.requiredMonthlyInvestment - fireProfile.monthlyInvestment;
 
   return (
     <>
-      <MobilePage
-        title="FIRE planner"
-        subtitle="Financial independence, at your pace."
-        action={<MobileIconButton icon={SlidersHorizontal} variant="dark" label="Edit assumptions" onClick={() => setMobileEditOpen(true)} />}
-      >
-        <MobileCard>
-          <MobileStat
-            label="Target in today's money"
-            value={formatINR(projection.fireNumberToday, { compact: true })}
-            caption="Illustrative scenario · Not a guaranteed outcome"
-          />
-          <div className="mt-5 rounded-2xl bg-wl-chip p-4">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[13px] font-medium text-wl-muted">Invested so far</span>
-              <span className="text-[13px] font-semibold tabular-nums">{formatPercent(projection.currentFirePercent, 1)}</span>
+      <MobileScreen>
+        <TopBarTitle
+          title="FIRE planner"
+          backHref="/goals"
+          action={<IconButton icon={SlidersHorizontalIcon} label="Edit assumptions" onClick={() => setMobileEditOpen(true)} />}
+        />
+
+        <Rise as="div" className="flex flex-col gap-1">
+          <p className="type-body-m text-wl-fg-2">Freedom age at current pace</p>
+          <p className="type-display-xl text-wl-fg tabular-nums">{projection.fireAge ?? "—"}</p>
+          <div className="flex pt-1">
+            <Badge tone={onTrack ? "success" : "warning"} icon={LightningIcon}>
+              Target {fireProfile.targetAge}
+            </Badge>
+          </div>
+        </Rise>
+
+        <Reveal as="div" targets="children" className="flex flex-col gap-3">
+          <MobileCard className="flex flex-col gap-4">
+            <div className="flex flex-col gap-1">
+              <p className="type-body-s text-wl-fg-2">Your pace vs needed</p>
+              <p className="type-display-m text-wl-fg">
+                {projection.fireAge !== null ? `Free at ${projection.fireAge}` : "Not within reach"}
+              </p>
             </div>
-            <MobileProgress value={projection.currentFirePercent} className="mt-2.5 bg-white" />
-            <p className="mt-2 text-[12px] font-medium text-wl-muted">
-              {formatINR(investmentsTotal, { compact: true })} of {formatINR(projection.fireNumberToday, { compact: true })}
-            </p>
-          </div>
-        </MobileCard>
-
-        <MobileCard className="flex items-center gap-4">
-          <MobileIconBubble
-            icon={Flame}
-            className={cn(onTrack ? "bg-wl-positive/10 text-wl-positive" : "bg-wl-brand-soft text-wl-brand")}
-          />
-          <div className="min-w-0 flex-1">
-            <p className="text-[13px] font-medium text-wl-muted">{statusLabel}</p>
-            <p className="text-[18px] font-semibold tracking-[-0.4px]">
-              {projection.fireAge !== null
-                ? `Free at ${projection.fireAge}${projection.yearsRemaining !== null ? ` · ${projection.yearsRemaining} yrs` : ""}`
-                : "Raise your monthly investment"}
-            </p>
-          </div>
-        </MobileCard>
-
-        <div className="flex flex-col gap-3">
-          <MobileSectionHeader title="Your assumptions" actionLabel="Edit" onAction={() => setMobileEditOpen(true)} />
-          <MobileCard className="py-1">
-            <div className="divide-y divide-wl-border">
-              {mobileAssumptions.map(([label, value]) => (
-                <div key={label} className="flex items-center justify-between gap-3 py-3.5">
-                  <span className="text-[14px] font-medium text-wl-muted">{label}</span>
-                  <span className="text-[14px] font-semibold tabular-nums text-wl-ink">{value}</span>
-                </div>
+            <FirePaceChart points={projection.points} fireAge={projection.fireAge} height={150} />
+            <div className="flex items-start justify-between type-caption text-wl-fg-3">
+              {axisAges.map((age) => (
+                <p key={age}>{age}</p>
               ))}
             </div>
           </MobileCard>
-          <p className="px-1 text-[12px] font-medium leading-4 text-wl-muted">
-            Target = yearly spending ÷ withdrawal rate. Future rupee amounts depend on inflation.
-          </p>
-        </div>
 
-        <MobilePrimaryButton onClick={() => setMobileEditOpen(true)}>
-          <SlidersHorizontal className="size-4" /> Edit assumptions
-        </MobilePrimaryButton>
-      </MobilePage>
+          <div className="flex flex-col gap-1 rounded-wl-xl bg-wl-brand-subtle p-5">
+            <p className="type-body-m text-wl-fg-brand">To retire at {fireProfile.targetAge}</p>
+            <p className="type-num-l text-wl-fg">Invest {formatINR(projection.requiredMonthlyInvestment)}/mo</p>
+            <p className="type-body-s text-wl-fg-2">
+              You invest {formatINR(fireProfile.monthlyInvestment)}/mo today
+              {sipGap > 0 ? ` — ${formatINR(sipGap)} more closes the gap.` : " — that's already enough to get there."}
+            </p>
+          </div>
+
+          <SectionHeader title="Assumptions" actionLabel="Edit" onAction={() => setMobileEditOpen(true)} />
+          <MobileCard className="flex flex-col">
+            {assumptionRows.map(([label, value], i) => (
+              <div
+                key={label}
+                className={cn(
+                  "flex items-start justify-between gap-3",
+                  i === 0 ? "pb-3" : i === assumptionRows.length - 1 ? "pt-3" : "py-3",
+                  i < assumptionRows.length - 1 && "border-b border-wl-line-subtle"
+                )}
+              >
+                <p className="type-body-m text-wl-fg-2">{label}</p>
+                <p className="type-label-m text-wl-fg tabular-nums">{value}</p>
+              </div>
+            ))}
+          </MobileCard>
+        </Reveal>
+      </MobileScreen>
 
       {mobileEditOpen && <MobileFireAssumptionsSheet open={mobileEditOpen} onOpenChange={setMobileEditOpen} />}
 
@@ -166,7 +165,7 @@ export default function FirePage() {
           <div className="relative grid gap-8 xl:grid-cols-[1.2fr_1fr] xl:items-end">
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
-                <Flame className="size-3.5" /> {statusLabel}
+                <FireIcon className="size-3.5" weight="regular" /> {statusLabel}
               </span>
               <p className="mt-4 text-sm font-medium text-white/75">Your FIRE number</p>
               <p className="mt-1 text-[52px] font-semibold leading-[60px] tracking-[-2px] tabular-nums">
@@ -224,7 +223,7 @@ export default function FirePage() {
 
         {baselineProjection.fireAge && projection.fireAge && baselineProjection.fireAge !== projection.fireAge && (
           <p className="flex items-start gap-2 rounded-2xl bg-brand-soft px-4 py-3 text-sm text-foreground">
-            <Sparkles className="mt-0.5 size-4 shrink-0 text-brand" />
+            <SparkleIcon className="mt-0.5 size-4 shrink-0 text-brand" weight="regular" />
             <span>
               Your changes move your estimated FIRE age from <span className="font-semibold">{baselineProjection.fireAge}</span> to{" "}
               <span className="font-semibold">{projection.fireAge}</span> — roughly{" "}
@@ -273,7 +272,7 @@ export default function FirePage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base font-semibold">
-                <SlidersHorizontal className="size-4 text-brand" /> Your inputs
+                <SlidersHorizontalIcon className="size-4 text-brand" weight="regular" /> Your inputs
               </CardTitle>
               <CardDescription>Change anything below and every calculation on this page updates instantly.</CardDescription>
             </CardHeader>

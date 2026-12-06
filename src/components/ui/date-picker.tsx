@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CalendarIcon } from "lucide-react";
+import { CalendarBlankIcon } from "@phosphor-icons/react";
 import { format } from "date-fns";
 
 import { cn } from "@/lib/utils";
@@ -32,7 +32,7 @@ export function DatePicker({
             className
           )}
         >
-          <CalendarIcon className="mr-1" />
+          <CalendarBlankIcon className="mr-1" />
           {date ? format(date, "d MMM yyyy") : placeholder}
         </Button>
       </PopoverTrigger>

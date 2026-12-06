@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { DayPicker, getDefaultClassNames } from "react-day-picker";
 
 import { cn } from "@/lib/utils";
@@ -61,7 +61,7 @@ function Calendar({
       }}
       components={{
         Chevron: ({ orientation, ...chevronProps }) => {
-          const Icon = orientation === "left" ? ChevronLeftIcon : ChevronRightIcon;
+          const Icon = orientation === "left" ? CaretLeftIcon : CaretRightIcon;
           return <Icon className="size-4" {...chevronProps} />;
         },
       }}

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronsUpDown, LogOut, Settings, User } from "lucide-react";
+import { CaretUpDownIcon, GearSixIcon, SignOutIcon, UserIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -42,23 +42,23 @@ export function UserMenu() {
             <AvatarFallback className="bg-hero text-white text-xs font-semibold">{initials}</AvatarFallback>
           </Avatar>
           <span className="flex-1 truncate text-left font-medium">{displayName}</span>
-          <ChevronsUpDown className="size-3.5 text-muted-foreground" />
+          <CaretUpDownIcon className="size-3.5 text-muted-foreground" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" side="top" className="w-56">
         <DropdownMenuItem asChild>
-          <Link href="/settings">
-            <User /> Profile
+          <Link href="/settings/profile">
+            <UserIcon /> Profile
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/settings">
-            <Settings /> Settings
+            <GearSixIcon /> Settings
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" onClick={handleLogout}>
-          <LogOut /> Log out
+          <SignOutIcon /> Log out
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

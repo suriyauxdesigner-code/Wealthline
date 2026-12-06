@@ -3,6 +3,7 @@
 import * as React from "react";
 
 import { MobileBottomSheet } from "./bottom-sheet";
+import { Button } from "./ui";
 
 // Snapshots `current` on first render and reports whether any field has
 // since changed — used to decide whether closing a sheet needs a discard
@@ -54,20 +55,18 @@ export function MobileDiscardSheet({
       onRequestClose={onKeepEditing}
       title={`Discard ${noun}?`}
       stacked
+      footer={
+        <div className="flex flex-col gap-2">
+          <Button fullWidth onClick={onKeepEditing}>
+            Keep editing
+          </Button>
+          <Button variant="ghost" fullWidth onClick={onDiscard} className="text-wl-fg-danger">
+            Discard changes
+          </Button>
+        </div>
+      }
     >
-      <div className="flex flex-col gap-3">
-        <p className="text-[14px] font-medium leading-5 text-wl-muted">Your changes haven&apos;t been saved.</p>
-        <button
-          type="button"
-          onClick={onKeepEditing}
-          className="mt-1 flex h-14 items-center justify-center rounded-full bg-wl-accent text-[15px] font-semibold text-white transition-transform active:scale-[0.98]"
-        >
-          Keep editing
-        </button>
-        <button type="button" onClick={onDiscard} className="flex h-11 items-center justify-center text-[14px] font-semibold text-wl-error">
-          Discard changes
-        </button>
-      </div>
+      <p className="type-body-m text-wl-fg-2">Your changes haven&apos;t been saved.</p>
     </MobileBottomSheet>
   );
 }

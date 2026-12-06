@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Plus } from "lucide-react";
+import { PlusIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -64,7 +64,7 @@ export function AddBudgetDialog() {
     >
       <DialogTrigger asChild>
         <Button size="sm" disabled={availableCategories.length === 0 && categories.length > 0}>
-          <Plus /> Add budget
+          <PlusIcon /> Add budget
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">

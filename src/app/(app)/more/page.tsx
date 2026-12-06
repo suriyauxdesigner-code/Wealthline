@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, ChevronRight, LayoutDashboard } from "lucide-react";
+import { ArrowRightIcon, SquaresFourIcon } from "@phosphor-icons/react";
 import { Reveal } from "cube-motion/react";
 
 import { moreNav, type NavItem } from "@/components/layout/nav-items";
-import { MobileCard, MobileIconBubble, MobilePage } from "@/components/mobile/ui";
+import { Avatar, CategoryIcon, ListCard, ListRow, MobileScreen, SectionHeader, TopBarTitle } from "@/components/mobile/ui";
 import { Card } from "@/components/ui/card";
 import { displayName, useAuthUser } from "@/hooks/use-auth-user";
+import { initialsOf } from "../settings/_lib/settings-ui";
 
 // Sections for the grouped list. Anything in moreNav not listed here falls
 // into a trailing "Other" group so new nav items never silently disappear.
@@ -31,9 +32,9 @@ function groupedNav(): { title: string; items: NavItem[] }[] {
   return groups.filter((g) => g.items.length > 0);
 }
 
-// This route only exists for the mobile bottom nav's "More" tab — on
-// desktop everything here is already in the sidebar, so a stray direct
-// visit gets a short fallback instead of blank space.
+// No longer in the tab bar (the new IA is Home · Activity · Wealth · Plan),
+// but still reachable by URL — an index of every section, in the Settings
+// list language. On desktop everything is already in the sidebar.
 export default function MorePage() {
   const authUser = useAuthUser();
   const name = displayName(authUser);
@@ -42,55 +43,46 @@ export default function MorePage() {
 
   return (
     <>
-      <MobilePage title="More" subtitle="Everything else in Wealthline">
-        <Link href="/settings" className="block">
-          <MobileCard className="flex items-center gap-4">
-            <div className="flex size-14 shrink-0 items-center justify-center rounded-full bg-wl-brand text-[18px] font-semibold text-white">
-              {name.charAt(0).toUpperCase()}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[17px] font-semibold leading-6 text-wl-ink">{name}</p>
-              <p className="truncate text-[13px] font-medium text-wl-muted">
-                {email && email !== name ? email : "Profile & settings"}
-              </p>
-            </div>
-            <ChevronRight className="size-5 shrink-0 text-wl-muted" />
-          </MobileCard>
+      <MobileScreen>
+        <TopBarTitle title="More" backHref="/overview" />
+
+        <Link href="/settings" className="block transition-transform active:scale-[0.99]">
+          <span className="flex items-center gap-3.5 rounded-wl-xl border border-wl-line-subtle bg-wl-surface p-5">
+            <Avatar initials={initialsOf(name)} size="l" />
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="truncate type-h3 text-wl-fg">{name}</span>
+              <span className="truncate type-body-s text-wl-fg-2">{email && email !== name ? email : "Profile & settings"}</span>
+            </span>
+          </span>
         </Link>
 
-        <Reveal as="div" targets="children" className="flex flex-col gap-4">
+        <Reveal as="div" targets="children" className="flex flex-col gap-3">
           {groups.map((group) => (
-            <section key={group.title} className="flex flex-col gap-2">
-              <h2 className="px-1 text-[13px] font-semibold text-wl-muted">{group.title}</h2>
-              <MobileCard className="px-4 py-1">
-                <div className="divide-y divide-wl-border">
-                  {group.items.map((item) => (
-                    <Link key={item.href} href={item.href} className="flex h-[64px] items-center gap-3">
-                      <MobileIconBubble icon={item.icon} />
-                      <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-wl-ink">{item.title}</span>
-                      <ChevronRight className="size-[18px] shrink-0 text-wl-muted" />
-                    </Link>
-                  ))}
-                </div>
-              </MobileCard>
+            <section key={group.title} className="flex flex-col gap-3">
+              <SectionHeader title={group.title} />
+              <ListCard>
+                {group.items.map((item) => (
+                  <ListRow key={item.href} leading={<CategoryIcon icon={item.icon} />} title={item.title} href={item.href} />
+                ))}
+              </ListCard>
             </section>
           ))}
         </Reveal>
 
-        <p className="pt-2 text-center text-[12px] font-medium text-wl-muted">Wealthline · Your money, in perspective.</p>
-      </MobilePage>
+        <p className="pt-2 text-center type-caption text-wl-fg-3">Wealthline · Your money, years from now</p>
+      </MobileScreen>
 
       <div className="hidden lg:block">
         <Card className="mx-auto mt-10 max-w-md items-center gap-4 px-8 py-10 text-center">
           <div className="flex size-12 items-center justify-center rounded-full bg-brand-soft text-brand">
-            <LayoutDashboard className="size-5" />
+            <SquaresFourIcon className="size-5" />
           </div>
           <div>
             <p className="text-base font-semibold">Everything&apos;s in the sidebar</p>
             <p className="mt-1 text-sm text-muted-foreground">On desktop, every section lives in the navigation on the left.</p>
           </div>
           <Link href="/overview" className="inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline">
-            Back to Overview <ArrowRight className="size-4" />
+            Back to Overview <ArrowRightIcon className="size-4" />
           </Link>
         </Card>
       </div>

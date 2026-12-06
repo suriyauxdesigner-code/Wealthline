@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Plus } from "lucide-react";
+import { PlusIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -86,7 +86,7 @@ export function AddOtherAssetDialog({ editAsset, trigger, open: openProp, onOpen
         <DialogTrigger asChild>
           {trigger ?? (
             <Button size="sm" variant="outline">
-              <Plus /> Add asset
+              <PlusIcon /> Add asset
             </Button>
           )}
         </DialogTrigger>

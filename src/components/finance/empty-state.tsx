@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
@@ -10,7 +10,7 @@ export function EmptyState({
   action,
   className,
 }: {
-  icon: LucideIcon;
+  icon: PhosphorIcon;
   title: string;
   description?: string;
   action?: ReactNode;
@@ -19,7 +19,7 @@ export function EmptyState({
   return (
     <div className={cn("flex flex-col items-center justify-center gap-4 px-6 py-14 text-center", className)}>
       <div className="flex size-12 items-center justify-center rounded-full bg-brand-soft text-brand">
-        <Icon className="size-5" strokeWidth={1.9} />
+        <Icon className="size-5" />
       </div>
       <div className="space-y-1.5">
         <p className="text-[15px] font-semibold tracking-[-0.2px]">{title}</p>

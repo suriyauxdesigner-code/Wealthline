@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Plus } from "lucide-react";
+import { PlusIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -108,7 +108,7 @@ export function AddLiabilityDialog({ editLiability, trigger, open: openProp, onO
         <DialogTrigger asChild>
           {trigger ?? (
             <Button size="sm" variant="outline">
-              <Plus /> Add liability
+              <PlusIcon /> Add liability
             </Button>
           )}
         </DialogTrigger>

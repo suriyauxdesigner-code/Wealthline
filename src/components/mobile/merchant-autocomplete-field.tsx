@@ -12,11 +12,12 @@ interface MobileMerchantFieldProps {
   onSelectBrand?: (brand: MerchantSuggestion) => void;
   pastMerchantNames: string[];
   categoryIcon: string;
+  invalid?: boolean;
 }
 
 // Merchant-specific instance of MobileBrandSearchField: the live preview
-// icon falls back to the transaction's category icon (matching MerchantIcon
-// everywhere else) instead of a generic one.
+// icon (Brandfetch logo → Simple Icons → category glyph, via MerchantIcon)
+// falls back to the transaction's category icon.
 export function MobileMerchantField({
   label,
   placeholder,
@@ -25,6 +26,7 @@ export function MobileMerchantField({
   onSelectBrand,
   pastMerchantNames,
   categoryIcon,
+  invalid,
 }: MobileMerchantFieldProps) {
   return (
     <MobileBrandSearchField
@@ -34,7 +36,8 @@ export function MobileMerchantField({
       onChange={onChange}
       onSelectBrand={onSelectBrand}
       pastNames={pastMerchantNames}
-      icon={<MerchantIcon merchant={value} categoryIcon={categoryIcon} className="size-6 shrink-0 text-wl-muted" />}
+      invalid={invalid}
+      icon={<MerchantIcon merchant={value} categoryIcon={categoryIcon} className="size-5 shrink-0 rounded-wl-xs text-wl-fg-2" weight="fill" />}
     />
   );
 }

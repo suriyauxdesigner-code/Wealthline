@@ -6,164 +6,262 @@
 :root {
   --radius: 1rem;
 
-  /* Neutral surfaces — soft gray canvas, white cards (see reference UI:
-     white sheets floating on a light-gray page) */
-  --background: oklch(0.972 0.003 260);
-  --foreground: oklch(0.17 0.008 260);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.17 0.008 260);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.17 0.008 260);
+  /* shadcn/desktop tokens, mapped onto the Wealthline palette (Light) */
+  --background: #f5f5f8;
+  --foreground: #09090d;
+  --card: #ffffff;
+  --card-foreground: #09090d;
+  --popover: #ffffff;
+  --popover-foreground: #09090d;
+  --primary: #6d33e0;
+  --primary-foreground: #ffffff;
+  --brand: #6d33e0;
+  --brand-foreground: #ffffff;
+  --brand-soft: #f4eeff;
+  --secondary: #ececf1;
+  --secondary-foreground: #09090d;
+  --muted: #ececf1;
+  --muted-foreground: #6e6e80;
+  --accent: #ececf1;
+  --accent-foreground: #09090d;
+  --destructive: #d12a2a;
+  --destructive-foreground: #ffffff;
+  --border: #ececf1;
+  --input: #dadae3;
+  --ring: rgb(130 71 245 / 0.45);
 
-  /* Primary actions are ink-black pills; brand blue is reserved for hero
-     surfaces, focus rings, links and charts. */
-  --primary: oklch(0.17 0.008 260);
-  --primary-foreground: oklch(0.99 0 0);
-  --brand: oklch(0.56 0.21 264);
-  --brand-foreground: oklch(0.99 0 0);
-  --brand-soft: oklch(0.95 0.03 264);
+  --positive: #15924a;
+  --positive-foreground: #ffffff;
+  --negative: #d12a2a;
+  --negative-foreground: #ffffff;
+  --warning: #c26b05;
+  --warning-foreground: #ffffff;
 
-  --secondary: oklch(0.955 0.003 260);
-  --secondary-foreground: oklch(0.22 0.01 260);
+  --chart-1: #8247f5;
+  --chart-2: #3a65f5;
+  --chart-3: #0d9488;
+  --chart-4: #f59e0b;
+  --chart-5: #db2777;
+  --chart-6: #22c55e;
+  --chart-7: #5c84ff;
+  --chart-8: #6e6e80;
+  --chart-9: #bfbfcc;
 
-  --muted: oklch(0.955 0.003 260);
-  --muted-foreground: oklch(0.52 0.012 260);
+  --sidebar: #ffffff;
+  --sidebar-foreground: #6e6e80;
+  --sidebar-primary: #6d33e0;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f4eeff;
+  --sidebar-accent-foreground: #6d33e0;
+  --sidebar-border: #ececf1;
 
-  --accent: oklch(0.95 0.004 260);
-  --accent-foreground: oklch(0.2 0.01 260);
-
-  --destructive: oklch(0.58 0.21 27);
-  --destructive-foreground: oklch(0.98 0.01 27);
-
-  --border: oklch(0.925 0.003 260);
-  --input: oklch(0.91 0.004 260);
-  --ring: oklch(0.56 0.21 264 / 0.35);
-
-  /* Semantic financial colors */
-  --positive: oklch(0.6 0.15 152);
-  --positive-foreground: oklch(0.98 0.02 152);
-  --negative: oklch(0.58 0.21 27);
-  --negative-foreground: oklch(0.98 0.01 27);
-  --warning: oklch(0.74 0.15 70);
-  --warning-foreground: oklch(0.2 0.03 75);
-
-  /* Chart ramps (fixed categorical order) */
-  --chart-1: oklch(0.56 0.21 264); /* blue */
-  --chart-2: oklch(0.7 0.13 200);  /* teal */
-  --chart-3: oklch(0.78 0.14 70);  /* amber */
-  --chart-4: oklch(0.65 0.15 152); /* green */
-  --chart-5: oklch(0.62 0.17 300); /* violet */
-  --chart-6: oklch(0.72 0.13 40);  /* peach */
-  --chart-7: oklch(0.74 0.1 235);  /* light blue */
-  --chart-8: oklch(0.6 0.02 260);  /* gray */
-  --chart-9: oklch(0.8 0.01 260);  /* light gray */
-
-  --sidebar: oklch(1 0 0);
-  --sidebar-foreground: oklch(0.3 0.01 260);
-  --sidebar-primary: oklch(0.17 0.008 260);
-  --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.17 0.008 260);
-  --sidebar-accent-foreground: oklch(0.99 0 0);
-  --sidebar-border: oklch(0.93 0.003 260);
-
-  --shadow-soft: 0 1px 2px rgb(16 18 24 / 0.04), 0 8px 24px -12px rgb(16 18 24 / 0.08);
-  --hero-gradient: linear-gradient(160deg, #1f4fe6 0%, #3c74ff 55%, #7aa4ff 100%);
-  --aurora-gradient: radial-gradient(120% 90% at 0% 0%, #f9c9a5 0%, transparent 55%),
-    radial-gradient(110% 90% at 100% 0%, #cfc8f6 0%, transparent 60%),
-    linear-gradient(180deg, #f3eef8 0%, transparent 100%);
+  --shadow-soft: 0 1px 2px rgb(9 9 13 / 0.04), 0 8px 24px -12px rgb(9 9 13 / 0.08);
+  --hero-gradient: linear-gradient(160deg, #6d33e0 0%, #8247f5 50%, #3a65f5 100%);
+  --aurora-gradient: radial-gradient(120% 90% at 20% 0%, #e7daff 0%, transparent 60%),
+    radial-gradient(110% 90% at 100% 0%, #dce6ff 0%, transparent 60%);
 }
 
 .dark {
-  --background: oklch(0.145 0.005 260);
-  --foreground: oklch(0.95 0.003 260);
-  --card: oklch(0.195 0.006 260);
-  --card-foreground: oklch(0.95 0.003 260);
-  --popover: oklch(0.21 0.006 260);
-  --popover-foreground: oklch(0.95 0.003 260);
+  /* shadcn/desktop tokens, mapped onto the Wealthline palette (Dark) */
+  --background: #09090d;
+  --foreground: #ffffff;
+  --card: #121218;
+  --card-foreground: #ffffff;
+  --popover: #1a1a22;
+  --popover-foreground: #ffffff;
+  --primary: #8247f5;
+  --primary-foreground: #ffffff;
+  --brand: #8247f5;
+  --brand-foreground: #ffffff;
+  --brand-soft: #24104f;
+  --secondary: #1a1a22;
+  --secondary-foreground: #ffffff;
+  --muted: #1a1a22;
+  --muted-foreground: #9696a8;
+  --accent: #23232c;
+  --accent-foreground: #ffffff;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --border: #1a1a22;
+  --input: #23232c;
+  --ring: rgb(153 102 255 / 0.5);
 
-  --primary: oklch(0.96 0.003 260);
-  --primary-foreground: oklch(0.17 0.008 260);
-  --brand: oklch(0.68 0.17 264);
-  --brand-foreground: oklch(0.99 0 0);
-  --brand-soft: oklch(0.27 0.05 264);
+  --positive: #4ade80;
+  --positive-foreground: #0b3420;
+  --negative: #f87171;
+  --negative-foreground: #ffffff;
+  --warning: #fbbf24;
+  --warning-foreground: #3f2a07;
 
-  --secondary: oklch(0.25 0.006 260);
-  --secondary-foreground: oklch(0.92 0.003 260);
+  --chart-1: #9966ff;
+  --chart-2: #5c84ff;
+  --chart-3: #2dd4bf;
+  --chart-4: #fbbf24;
+  --chart-5: #f472b6;
+  --chart-6: #4ade80;
+  --chart-7: #3a65f5;
+  --chart-8: #9696a8;
+  --chart-9: #34343f;
 
-  --muted: oklch(0.24 0.006 260);
-  --muted-foreground: oklch(0.66 0.012 260);
-
-  --accent: oklch(0.26 0.006 260);
-  --accent-foreground: oklch(0.94 0.003 260);
-
-  --destructive: oklch(0.64 0.2 24);
-  --destructive-foreground: oklch(0.98 0.01 27);
-
-  --border: oklch(1 0 0 / 8%);
-  --input: oklch(1 0 0 / 12%);
-  --ring: oklch(0.68 0.17 264 / 0.5);
-
-  --positive: oklch(0.7 0.15 152);
-  --positive-foreground: oklch(0.16 0.02 152);
-  --negative: oklch(0.67 0.19 24);
-  --negative-foreground: oklch(0.98 0.01 27);
-  --warning: oklch(0.78 0.14 80);
-  --warning-foreground: oklch(0.2 0.03 75);
-
-  --chart-1: oklch(0.68 0.17 264);
-  --chart-2: oklch(0.72 0.11 200);
-  --chart-3: oklch(0.8 0.13 75);
-  --chart-4: oklch(0.7 0.15 152);
-  --chart-5: oklch(0.7 0.15 300);
-  --chart-6: oklch(0.75 0.12 40);
-  --chart-7: oklch(0.75 0.1 235);
-  --chart-8: oklch(0.62 0.015 260);
-  --chart-9: oklch(0.45 0.01 260);
-
-  --sidebar: oklch(0.175 0.006 260);
-  --sidebar-foreground: oklch(0.85 0.003 260);
-  --sidebar-primary: oklch(0.96 0.003 260);
-  --sidebar-primary-foreground: oklch(0.17 0.008 260);
-  --sidebar-accent: oklch(0.96 0.003 260);
-  --sidebar-accent-foreground: oklch(0.17 0.008 260);
-  --sidebar-border: oklch(1 0 0 / 8%);
+  --sidebar: #121218;
+  --sidebar-foreground: #9696a8;
+  --sidebar-primary: #8247f5;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #24104f;
+  --sidebar-accent-foreground: #b38bff;
+  --sidebar-border: #1a1a22;
 
   --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.5);
-  --hero-gradient: linear-gradient(160deg, #1a3fb8 0%, #2c5ee0 55%, #4f7fe8 100%);
-  --aurora-gradient: radial-gradient(120% 90% at 0% 0%, rgb(249 160 110 / 0.18) 0%, transparent 55%),
-    radial-gradient(110% 90% at 100% 0%, rgb(160 145 240 / 0.2) 0%, transparent 60%);
+  --hero-gradient: linear-gradient(160deg, #421c8e 0%, #6d33e0 55%, #3a65f5 100%);
+  --aurora-gradient: radial-gradient(120% 90% at 20% 0%, rgb(66 28 142 / 0.9) 0%, transparent 60%),
+    radial-gradient(110% 90% at 100% 0%, rgb(26 49 128 / 0.6) 0%, transparent 60%);
 }
 
-/* Mobile UI — scoped to .wl-mobile. Light-only by design (mobile does not
-   offer the theme toggle). Language: light-gray canvas, white rounded
-   cards, ink-black pill CTAs, blue gradient hero, peach/lavender aurora
-   wash on secondary screens, floating pill tab bar. */
+/* ──────────────────────────────────────────────────────────────────────
+   Wealthline design system (Figma "Foundations" — Figtree · Violet → Blue
+   · 4pt grid). Tokens mirror the Figma variable names (--wl-color-*), with
+   Light on :root and Dark on .dark. Global (not scoped) so portalled
+   sheets, menus and toasts pick them up too.
+   ────────────────────────────────────────────────────────────────────── */
+:root {
+  --wl-color-bg-canvas: #f5f5f8;
+  --wl-color-bg-surface: #ffffff;
+  --wl-color-bg-surface-2: #ececf1;
+  --wl-color-bg-surface-3: #dadae3;
+  --wl-color-bg-inverse: #09090d;
+  --wl-color-bg-brand: #6d33e0;
+  --wl-color-bg-brand-subtle: #f4eeff;
+  --wl-color-bg-success-subtle: #dbf6e6;
+  --wl-color-bg-danger-subtle: #ffe2e2;
+  --wl-color-bg-warning-subtle: #fff0d3;
+  --wl-color-bg-scrim: rgb(9 9 13 / 0.4);
+
+  --wl-color-text-primary: #09090d;
+  --wl-color-text-secondary: #6e6e80;
+  --wl-color-text-tertiary: #9696a8;
+  --wl-color-text-brand: #6d33e0;
+  --wl-color-text-success: #15924a;
+  --wl-color-text-danger: #d12a2a;
+  --wl-color-text-warning: #c26b05;
+  --wl-color-text-inverse: #ffffff;
+  --wl-color-text-on-brand: #ffffff;
+
+  --wl-color-border-default: #dadae3;
+  --wl-color-border-subtle: #ececf1;
+  --wl-color-border-strong: #bfbfcc;
+  --wl-color-border-focus: #8247f5;
+
+  --wl-color-accent-violet: #8247f5;
+  --wl-color-accent-blue: #3a65f5;
+  --wl-color-glow-violet: #e7daff;
+  --wl-color-glow-blue: #dce6ff;
+  --wl-color-status-success: #15924a;
+  --wl-color-status-danger: #d12a2a;
+  --wl-color-status-warning: #c26b05;
+
+  --wl-color-chart-1: #8247f5;
+  --wl-color-chart-2: #3a65f5;
+  --wl-color-chart-3: #0d9488;
+  --wl-color-chart-4: #f59e0b;
+  --wl-color-chart-5: #db2777;
+  --wl-color-chart-6: #22c55e;
+  --wl-color-chart-track: #ececf1;
+  --wl-color-chart-grid: #ececf1;
+
+  --wl-shadow-glow: 0 6px 16px -6px rgb(130 71 245 / 0.22);
+  --wl-shadow-sheet: 0 -8px 40px rgb(9 9 13 / 0.12);
+  --wl-shadow-float: 0 12px 32px -8px rgb(9 9 13 / 0.2);
+  --wl-backdrop: url("/design/backdrop-light.svg");
+}
+
+.dark {
+  --wl-color-bg-canvas: #09090d;
+  --wl-color-bg-surface: #121218;
+  --wl-color-bg-surface-2: #1a1a22;
+  --wl-color-bg-surface-3: #23232c;
+  --wl-color-bg-inverse: #ffffff;
+  --wl-color-bg-brand: #8247f5;
+  --wl-color-bg-brand-subtle: #24104f;
+  --wl-color-bg-success-subtle: #0b3420;
+  --wl-color-bg-danger-subtle: #421313;
+  --wl-color-bg-warning-subtle: #3f2a07;
+  --wl-color-bg-scrim: rgb(0 0 0 / 0.6);
+
+  --wl-color-text-primary: #ffffff;
+  --wl-color-text-secondary: #9696a8;
+  --wl-color-text-tertiary: #6e6e80;
+  --wl-color-text-brand: #b38bff;
+  --wl-color-text-success: #4ade80;
+  --wl-color-text-danger: #f87171;
+  --wl-color-text-warning: #fbbf24;
+  --wl-color-text-inverse: #09090d;
+  --wl-color-text-on-brand: #ffffff;
+
+  --wl-color-border-default: #23232c;
+  --wl-color-border-subtle: #1a1a22;
+  --wl-color-border-strong: #34343f;
+  --wl-color-border-focus: #9966ff;
+
+  --wl-color-glow-violet: #421c8e;
+  --wl-color-glow-blue: #1a3180;
+  --wl-color-status-success: #22c55e;
+  --wl-color-status-danger: #ef4444;
+  --wl-color-status-warning: #f59e0b;
+
+  --wl-color-chart-1: #9966ff;
+  --wl-color-chart-2: #5c84ff;
+  --wl-color-chart-3: #2dd4bf;
+  --wl-color-chart-4: #fbbf24;
+  --wl-color-chart-5: #f472b6;
+  --wl-color-chart-6: #4ade80;
+  --wl-color-chart-track: #23232c;
+  --wl-color-chart-grid: #1a1a22;
+
+  --wl-shadow-sheet: 0 -8px 40px rgb(0 0 0 / 0.4);
+  --wl-shadow-float: 0 12px 32px -8px rgb(0 0 0 / 0.35);
+  --wl-backdrop: url("/design/backdrop-dark.svg");
+}
+
+/* Mobile screens. Font + numeric features; colors come from the global
+   tokens above so light/dark follow the app theme. */
 .wl-mobile {
-  --wl-canvas: #f2f3f5;
-  --wl-surface: #ffffff;
-  --wl-accent: #111214;
-  --wl-accent-text: #2456e8;
-  --wl-brand: #2f6bff;
-  --wl-brand-soft: #eaf0ff;
-  --wl-chip: #f0f1f4;
-  --wl-disabled: #e3e4e8;
-  --wl-ink: #111214;
-  --wl-muted: #6e717a;
-  --wl-border: #ecedf0;
-  --wl-error: #d93a35;
-  --wl-positive: #12a150;
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
-  font-feature-settings: "cv11", "ss01", "tnum";
+  font-family: var(--font-figtree), system-ui, sans-serif;
+  font-feature-settings: "tnum";
+  color: var(--wl-color-text-primary);
 }
 
-.wl-hero {
-  background: #2f6bff linear-gradient(160deg, #1f4fe6 0%, #3c74ff 55%, #7aa4ff 100%);
+/* Screen backdrop — the only gradient in the system (Figma 23:579): a soft
+   ambient wash at the top of tab-root screens, fading into bg/canvas. */
+.wl-backdrop {
+  background-image: var(--wl-backdrop);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
 }
-.wl-aurora {
-  background: radial-gradient(120% 80% at 0% 0%, #fbd3b4 0%, transparent 55%),
-    radial-gradient(110% 80% at 100% 0%, #d6cff8 0%, transparent 60%),
-    linear-gradient(180deg, #f4eff8 0%, #f2f3f5 100%);
-}
+
+/* Typography scale (Figma text styles). */
+@utility type-display-xl { font-size: 44px; line-height: 52px; letter-spacing: -0.88px; font-weight: 800; }
+@utility type-display-l { font-size: 36px; line-height: 44px; letter-spacing: -0.54px; font-weight: 700; }
+@utility type-display-m { font-size: 28px; line-height: 36px; letter-spacing: -0.28px; font-weight: 700; }
+@utility type-h1 { font-size: 24px; line-height: 32px; letter-spacing: -0.12px; font-weight: 700; }
+@utility type-h2 { font-size: 20px; line-height: 28px; letter-spacing: -0.06px; font-weight: 600; }
+@utility type-h3 { font-size: 17px; line-height: 24px; letter-spacing: 0; font-weight: 600; }
+@utility type-body-l { font-size: 16px; line-height: 24px; letter-spacing: 0; font-weight: 500; }
+@utility type-body-m { font-size: 14px; line-height: 20px; letter-spacing: 0; font-weight: 500; }
+@utility type-body-m-regular { font-size: 14px; line-height: 20px; letter-spacing: 0; font-weight: 400; }
+@utility type-body-s { font-size: 13px; line-height: 18px; letter-spacing: 0; font-weight: 500; }
+@utility type-label-l { font-size: 15px; line-height: 20px; letter-spacing: 0; font-weight: 600; }
+@utility type-label-m { font-size: 14px; line-height: 18px; letter-spacing: 0; font-weight: 600; }
+@utility type-label-s { font-size: 12px; line-height: 16px; letter-spacing: 0.02px; font-weight: 600; }
+@utility type-caption { font-size: 11px; line-height: 14px; letter-spacing: 0.03px; font-weight: 500; }
+@utility type-overline { font-size: 11px; line-height: 14px; letter-spacing: 0.88px; font-weight: 700; text-transform: uppercase; }
+@utility type-num-l { font-size: 22px; line-height: 28px; letter-spacing: -0.11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+@utility type-num-m { font-size: 16px; line-height: 22px; letter-spacing: -0.03px; font-weight: 700; font-variant-numeric: tabular-nums; }
+@utility type-num-s { font-size: 14px; line-height: 20px; letter-spacing: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+@utility shadow-wl-glow { box-shadow: var(--wl-shadow-glow); }
+@utility shadow-wl-sheet { box-shadow: var(--wl-shadow-sheet); }
+@utility shadow-wl-float { box-shadow: var(--wl-shadow-float); }
+
 .shadow-soft {
   box-shadow: var(--shadow-soft, 0 1px 2px rgb(16 18 24 / 0.04), 0 8px 24px -12px rgb(16 18 24 / 0.08));
 }
@@ -181,19 +279,62 @@
 }
 
 @theme inline {
-  --color-wl-canvas: var(--wl-canvas);
-  --color-wl-surface: var(--wl-surface);
-  --color-wl-accent: var(--wl-accent);
-  --color-wl-accent-text: var(--wl-accent-text);
-  --color-wl-disabled: var(--wl-disabled);
-  --color-wl-ink: var(--wl-ink);
-  --color-wl-muted: var(--wl-muted);
-  --color-wl-border: var(--wl-border);
-  --color-wl-error: var(--wl-error);
-  --color-wl-brand: var(--wl-brand);
-  --color-wl-brand-soft: var(--wl-brand-soft);
-  --color-wl-chip: var(--wl-chip);
-  --color-wl-positive: var(--wl-positive);
+  /* Wealthline tokens → Tailwind colors (bg-wl-*, text-wl-*, border-wl-*) */
+  --color-wl-canvas: var(--wl-color-bg-canvas);
+  --color-wl-surface: var(--wl-color-bg-surface);
+  --color-wl-surface-2: var(--wl-color-bg-surface-2);
+  --color-wl-surface-3: var(--wl-color-bg-surface-3);
+  --color-wl-inverse: var(--wl-color-bg-inverse);
+  --color-wl-brand: var(--wl-color-bg-brand);
+  --color-wl-brand-subtle: var(--wl-color-bg-brand-subtle);
+  --color-wl-success-subtle: var(--wl-color-bg-success-subtle);
+  --color-wl-danger-subtle: var(--wl-color-bg-danger-subtle);
+  --color-wl-warning-subtle: var(--wl-color-bg-warning-subtle);
+  --color-wl-scrim: var(--wl-color-bg-scrim);
+  --color-wl-fg: var(--wl-color-text-primary);
+  --color-wl-fg-2: var(--wl-color-text-secondary);
+  --color-wl-fg-3: var(--wl-color-text-tertiary);
+  --color-wl-fg-brand: var(--wl-color-text-brand);
+  --color-wl-fg-success: var(--wl-color-text-success);
+  --color-wl-fg-danger: var(--wl-color-text-danger);
+  --color-wl-fg-warning: var(--wl-color-text-warning);
+  --color-wl-fg-inverse: var(--wl-color-text-inverse);
+  --color-wl-on-brand: var(--wl-color-text-on-brand);
+  --color-wl-line: var(--wl-color-border-default);
+  --color-wl-line-subtle: var(--wl-color-border-subtle);
+  --color-wl-line-strong: var(--wl-color-border-strong);
+  --color-wl-focus: var(--wl-color-border-focus);
+  --color-wl-violet: var(--wl-color-accent-violet);
+  --color-wl-blue: var(--wl-color-accent-blue);
+  --color-wl-success: var(--wl-color-status-success);
+  --color-wl-danger: var(--wl-color-status-danger);
+  --color-wl-warning: var(--wl-color-status-warning);
+  --color-wl-chart-1: var(--wl-color-chart-1);
+  --color-wl-chart-2: var(--wl-color-chart-2);
+  --color-wl-chart-3: var(--wl-color-chart-3);
+  --color-wl-chart-4: var(--wl-color-chart-4);
+  --color-wl-chart-5: var(--wl-color-chart-5);
+  --color-wl-chart-6: var(--wl-color-chart-6);
+  --color-wl-chart-track: var(--wl-color-chart-track);
+  --color-wl-chart-grid: var(--wl-color-chart-grid);
+  /* Legacy aliases (pre-redesign class names) mapped onto the new tokens */
+  --color-wl-ink: var(--wl-color-text-primary);
+  --color-wl-muted: var(--wl-color-text-secondary);
+  --color-wl-border: var(--wl-color-border-subtle);
+  --color-wl-chip: var(--wl-color-bg-surface-2);
+  --color-wl-accent: var(--wl-color-bg-inverse);
+  --color-wl-accent-text: var(--wl-color-text-brand);
+  --color-wl-brand-soft: var(--wl-color-bg-brand-subtle);
+  --color-wl-error: var(--wl-color-text-danger);
+  --color-wl-positive: var(--wl-color-text-success);
+  --color-wl-disabled: var(--wl-color-bg-surface-3);
+
+  --radius-wl-xs: 6px;
+  --radius-wl-sm: 10px;
+  --radius-wl-md: 14px;
+  --radius-wl-lg: 20px;
+  --radius-wl-xl: 28px;
+
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
   --color-brand-soft: var(--brand-soft);
@@ -250,7 +391,8 @@
   --radius-2xl: calc(var(--radius) + 8px);
   --radius-3xl: calc(var(--radius) + 12px);
 
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-figtree), var(--font-geist-sans);
+  --font-figtree: var(--font-figtree);
   --font-mono: var(--font-geist-mono);
 }
 

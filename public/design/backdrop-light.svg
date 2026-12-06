@@ -1,0 +1,25 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="390" height="440" viewBox="0 0 390 440" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Screen backdrop" clip-path="url(#clip0_0_17)">
+<g id="Wash" opacity="0.9" filter="url(#filter0_f_0_17)">
+<circle cx="140" r="260" fill="#E7DAFF"/>
+</g>
+<g id="Wash_2" opacity="0.6" filter="url(#filter1_f_0_17)">
+<circle cx="360" cy="-30" r="190" fill="#E7DAFF"/>
+</g>
+</g>
+<defs>
+<filter id="filter0_f_0_17" x="-240" y="-380" width="760" height="760" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="60" result="effect1_foregroundBlur_0_17"/>
+</filter>
+<filter id="filter1_f_0_17" x="50" y="-340" width="620" height="620" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="60" result="effect1_foregroundBlur_0_17"/>
+</filter>
+<clipPath id="clip0_0_17">
+<rect width="390" height="440" fill="white"/>
+</clipPath>
+</defs>
+</svg>

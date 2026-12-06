@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Plus } from "lucide-react";
+import { PlusIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -89,7 +89,7 @@ export function AddGoalDialog({ editGoal, trigger, open: openProp, onOpenChange 
         <DialogTrigger asChild>
           {trigger ?? (
             <Button size="sm">
-              <Plus /> New goal
+              <PlusIcon /> New goal
             </Button>
           )}
         </DialogTrigger>

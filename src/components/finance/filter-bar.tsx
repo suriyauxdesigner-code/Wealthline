@@ -1,6 +1,6 @@
 "use client";
 
-import { ListFilter, Search, X } from "lucide-react";
+import { FunnelSimpleIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 
 import { Input } from "@/components/ui/input";
@@ -28,7 +28,7 @@ export function FilterBar({
   return (
     <div className="flex flex-wrap items-center gap-2">
       <div className="relative w-full sm:w-72">
-        <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+        <MagnifyingGlassIcon className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
@@ -40,7 +40,7 @@ export function FilterBar({
       <Popover>
         <PopoverTrigger asChild>
           <Button variant="outline" className="h-10 shadow-soft data-[state=open]:bg-primary data-[state=open]:text-primary-foreground">
-            <ListFilter /> Filters
+            <FunnelSimpleIcon /> Filters
             {activeCount > 0 && (
               <Badge className="ml-0.5 min-w-5 border-transparent bg-brand px-1.5 py-0 text-brand-foreground" variant="default">
                 {activeCount}
@@ -55,7 +55,7 @@ export function FilterBar({
 
       {activeCount > 0 && (
         <Button variant="ghost" onClick={onClearAll} className="h-10 text-muted-foreground">
-          <X /> Clear filters
+          <XIcon /> Clear filters
         </Button>
       )}
 

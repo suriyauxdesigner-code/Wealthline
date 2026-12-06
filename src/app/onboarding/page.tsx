@@ -1,27 +1,30 @@
 "use client";
 
 import * as React from "react";
-import { AlertCircle, ArrowLeft, ArrowRight, Flame, Flag, Sparkles, User, Wallet } from "lucide-react";
+import { ArrowRightIcon, CaretLeftIcon, FlagIcon, SparkleIcon, UserIcon, WalletIcon } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
+import { Rise } from "cube-motion/react";
 
 import { completeOnboarding } from "./actions";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { AuthError, BrandMark } from "../(auth)/_components/auth-ui";
+import { Badge, Button, Card, CategoryIcon, ScreenBackdrop, fieldBoxClass } from "@/components/mobile/ui";
+import { cn } from "@/lib/utils";
+
+// Post-signup onboarding, restyled into the Figma "1 · Onboarding" language
+// (bg/canvas + backdrop, Display/M titles, field boxes, pill buttons).
 
 const TOTAL_STEPS = 3;
 
 const STEP_META = [
-  { icon: User, eyebrow: "About you", title: "Tell us about you", description: "This helps us personalize Wealthline for you." },
+  { icon: UserIcon, eyebrow: "About you", title: "Tell us about you", description: "This helps us personalize Wealthline for you." },
   {
-    icon: Wallet,
+    icon: WalletIcon,
     eyebrow: "Money snapshot",
     title: "Your financial profile",
     description: "Optional — skip anything you're not sure about, you can fill it in later.",
   },
   {
-    icon: Flag,
+    icon: FlagIcon,
     eyebrow: "Freedom plan",
     title: "Your FIRE assumptions",
     description: "Sensible defaults are already filled in — change them anytime in Settings.",
@@ -33,25 +36,18 @@ function Field({
   label,
   prefix,
   suffix,
+  className,
   ...props
-}: { id: string; label: string; prefix?: string; suffix?: string } & Omit<React.ComponentProps<typeof Input>, "id">) {
+}: { id: string; label: string; prefix?: string; suffix?: string } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "id">) {
   return (
-    <div className="space-y-2">
-      <Label htmlFor={id} className="text-[13px] font-medium text-muted-foreground">
+    <div className={cn("flex flex-col gap-2", className)}>
+      <label htmlFor={id} className="type-label-s text-wl-fg-2">
         {label}
-      </Label>
-      <div className="relative">
-        {prefix && (
-          <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-sm text-muted-foreground">
-            {prefix}
-          </span>
-        )}
-        <Input id={id} className={`h-12 text-[15px] ${prefix ? "pl-8" : ""} ${suffix ? "pr-9" : ""}`} {...props} />
-        {suffix && (
-          <span className="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-sm text-muted-foreground">
-            {suffix}
-          </span>
-        )}
+      </label>
+      <div className={fieldBoxClass}>
+        {prefix && <span className="shrink-0 text-wl-fg-2">{prefix}</span>}
+        <input id={id} className="h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-wl-fg-3" {...props} />
+        {suffix && <span className="shrink-0 text-wl-fg-2">{suffix}</span>}
       </div>
     </div>
   );
@@ -117,52 +113,39 @@ export default function OnboardingPage() {
   const StepIcon = meta.icon;
 
   return (
-    <div className="relative min-h-svh overflow-hidden bg-background">
-      <div aria-hidden className="bg-aurora pointer-events-none absolute inset-x-0 top-0 h-[480px]" />
-      <div className="relative mx-auto flex min-h-svh w-full max-w-[520px] flex-col px-4 py-8 sm:py-12">
-        <div className="flex items-center justify-between">
+    <div className="wl-mobile relative min-h-svh overflow-x-clip bg-wl-canvas">
+      <ScreenBackdrop />
+      <div className="relative mx-auto flex min-h-svh w-full max-w-[520px] flex-col px-6 pt-[calc(max(8px,env(safe-area-inset-top))+16px)] pb-[calc(24px+env(safe-area-inset-bottom))] sm:py-12">
+        <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-              <Flame className="size-5" />
-            </div>
-            <span className="text-lg font-semibold tracking-[-0.4px]">Wealthline</span>
+            <BrandMark className="size-10 rounded-wl-sm" />
+            <span className="type-h3 text-wl-fg">Wealthline</span>
           </div>
-          <span className="rounded-full bg-card px-3 py-1 text-[12px] font-semibold text-muted-foreground shadow-soft">
+          <Badge tone="neutral">
             Step {step} of {TOTAL_STEPS}
-          </span>
+          </Badge>
         </div>
 
         <div className="mt-6 flex gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={TOTAL_STEPS} aria-valuenow={step}>
           {Array.from({ length: TOTAL_STEPS }).map((_, i) => (
-            <div key={i} className="h-1.5 flex-1 overflow-hidden rounded-full bg-foreground/10">
-              <div
-                className={`h-full rounded-full bg-foreground transition-all duration-300 ${i < step ? "w-full" : "w-0"}`}
-              />
+            <div key={i} className="h-1.5 flex-1 overflow-hidden rounded-full bg-wl-chart-track">
+              <div className={cn("h-full rounded-full bg-wl-brand transition-all duration-300", i < step ? "w-full" : "w-0")} />
             </div>
           ))}
         </div>
 
-        <div className="mt-8 sm:mt-10">
-          <div className="flex size-12 items-center justify-center rounded-full bg-brand-soft text-brand">
-            <StepIcon className="size-5" />
-          </div>
-          <p className="mt-4 text-[13px] font-semibold text-brand">{meta.eyebrow}</p>
-          <h1 className="mt-1 text-[30px] leading-9 font-semibold tracking-[-1.1px] sm:text-[34px] sm:leading-10">
-            {meta.title}
-          </h1>
-          <p className="mt-2 text-[14px] leading-5 text-muted-foreground">{meta.description}</p>
-        </div>
+        <Rise key={step} as="div" targets="children" className="mt-8 flex flex-col gap-3">
+          <CategoryIcon icon={StepIcon} tone="violet" />
+          <p className="type-overline text-wl-fg-brand">{meta.eyebrow}</p>
+          <h1 className="type-display-m text-wl-fg">{meta.title}</h1>
+          <p className="type-body-m text-wl-fg-2">{meta.description}</p>
+        </Rise>
 
-        <div className="mt-6 rounded-3xl border border-border/60 bg-card p-5 shadow-soft sm:p-7 dark:border-border">
-          {error && (
-            <Alert variant="destructive" className="mb-5 rounded-2xl">
-              <AlertCircle />
-              <AlertDescription className="text-destructive/90">{error}</AlertDescription>
-            </Alert>
-          )}
+        <Card className="mt-6 flex flex-col gap-4">
+          {error && <AuthError>{error}</AuthError>}
 
           {step === 1 && (
-            <div className="space-y-4">
+            <div className="flex flex-col gap-4">
               <Field
                 id="name"
                 label="Name"
@@ -173,11 +156,11 @@ export default function OnboardingPage() {
                 required
               />
               <Field id="country" label="Country" value={country} onChange={(e) => setCountry(e.target.value)} />
-              <div className="space-y-2">
-                <Label className="text-[13px] font-medium text-muted-foreground">Currency</Label>
-                <div className="flex h-12 items-center justify-between rounded-xl bg-muted px-3.5 text-[15px]">
+              <div className="flex flex-col gap-2">
+                <p className="type-label-s text-wl-fg-2">Currency</p>
+                <div className={cn(fieldBoxClass, "justify-between")}>
                   <span>India — INR (₹)</span>
-                  <span className="text-[12px] text-muted-foreground">More soon</span>
+                  <span className="type-caption text-wl-fg-3">More soon</span>
                 </div>
               </div>
             </div>
@@ -241,7 +224,7 @@ export default function OnboardingPage() {
           )}
 
           {step === 3 && (
-            <div className="space-y-5">
+            <div className="flex flex-col gap-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field
                   id="fire-age"
@@ -275,40 +258,35 @@ export default function OnboardingPage() {
                   onChange={(e) => setWithdrawalRate(e.target.value.replace(/[^0-9.]/g, ""))}
                 />
               </div>
-              <div className="flex items-start gap-3 rounded-2xl bg-brand-soft p-4 text-[13px] leading-5">
-                <Sparkles className="mt-0.5 size-4 shrink-0 text-brand" />
-                <p className="text-foreground/80">
+              <div className="flex items-center gap-2.5 rounded-wl-md bg-wl-brand-subtle px-3.5 py-3">
+                <CategoryIcon icon={SparkleIcon} tone="violet" size="s" />
+                <p className="type-body-s text-wl-fg-brand">
                   We&apos;ll use these to estimate when you could reach financial independence. Tweak them any time.
                 </p>
               </div>
             </div>
           )}
-        </div>
+        </Card>
 
         <div className="mt-6 flex items-center gap-3">
           {step > 1 && (
-            <Button type="button" variant="outline" size="lg" className="px-5" onClick={() => setStep(step - 1)}>
-              <ArrowLeft /> Back
+            <Button variant="tertiary" leadingIcon={CaretLeftIcon} onClick={() => setStep(step - 1)}>
+              Back
             </Button>
           )}
           {step < TOTAL_STEPS && (
             <Button
-              type="button"
-              size="lg"
               className="flex-1"
+              trailingIcon={ArrowRightIcon}
               disabled={step === 1 && name.trim().length === 0}
               onClick={() => setStep(step + 1)}
             >
-              Continue <ArrowRight />
+              Continue
             </Button>
           )}
           {step === TOTAL_STEPS && (
-            <Button type="button" size="lg" className="flex-1" disabled={pending} onClick={handleFinish}>
-              {pending ? "Setting up…" : (
-                <>
-                  Finish setup <ArrowRight />
-                </>
-              )}
+            <Button className="flex-1" trailingIcon={pending ? undefined : ArrowRightIcon} disabled={pending} onClick={handleFinish}>
+              {pending ? "Setting up…" : "Finish setup"}
             </Button>
           )}
         </div>

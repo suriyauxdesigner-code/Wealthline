@@ -2,15 +2,13 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowLeft, MailCheck } from "lucide-react";
+import { CaretLeftIcon, EnvelopeSimpleIcon } from "@phosphor-icons/react";
 
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "@/components/mobile/ui";
 import { createClient } from "@/lib/supabase/client";
+import { AuthError, AuthField, AuthHeader, AuthInput, AuthSwitch, authLinkClass } from "../_components/auth-ui";
 
+// Not a Figma frame — restyled to match Sign in (64:10976).
 export default function ForgotPasswordPage() {
   const [email, setEmail] = React.useState("");
   const [sent, setSent] = React.useState(false);
@@ -35,71 +33,47 @@ export default function ForgotPasswordPage() {
 
   if (sent) {
     return (
-      <Card className="items-center gap-5 px-6 py-10 text-center sm:px-9">
-        <div className="flex size-14 items-center justify-center rounded-full bg-brand-soft text-brand">
-          <MailCheck className="size-6" />
-        </div>
-        <CardHeader className="gap-2 px-0">
-          <CardTitle className="text-[24px] leading-tight font-semibold tracking-[-0.8px]">Check your email</CardTitle>
-          <CardDescription className="text-[14px] leading-5">
-            If an account exists for <span className="font-medium text-foreground">{email}</span>, we sent a
-            password reset link.
-          </CardDescription>
-        </CardHeader>
-        <Button asChild variant="outline" size="lg" className="w-full">
-          <Link href="/login">
-            <ArrowLeft /> Back to sign in
-          </Link>
+      <div className="flex flex-col items-center gap-3.5 pt-10 text-center">
+        <span className="flex size-20 items-center justify-center rounded-full bg-wl-brand-subtle text-wl-fg-brand">
+          <EnvelopeSimpleIcon className="size-9" weight="fill" />
+        </span>
+        <h1 className="type-display-m text-wl-fg">Check your email</h1>
+        <p className="type-body-m text-wl-fg-2">
+          If an account exists for <span className="text-wl-fg">{email}</span>, we sent a password reset link.
+        </p>
+        <Button variant="tertiary" fullWidth href="/login" leadingIcon={CaretLeftIcon} className="mt-2">
+          Back to sign in
         </Button>
-      </Card>
+      </div>
     );
   }
 
   return (
-    <Card className="gap-7 py-8 sm:py-10">
-      <CardHeader className="gap-2 px-6 sm:px-9">
-        <CardTitle className="text-[28px] leading-tight font-semibold tracking-[-0.9px]">Reset your password</CardTitle>
-        <CardDescription className="text-[14px] leading-5">
-          Enter your email and we&apos;ll send you a link to get back in.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-5 px-6 sm:px-9">
-        {error && (
-          <Alert variant="destructive" className="rounded-2xl">
-            <AlertCircle />
-            <AlertDescription className="text-destructive/90">{error}</AlertDescription>
-          </Alert>
-        )}
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="email" className="text-[13px] font-medium text-muted-foreground">
-              Email
-            </Label>
-            <Input
-              id="email"
-              type="email"
-              placeholder="you@example.com"
-              className="h-12"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="email"
-              autoFocus
-              required
-            />
-          </div>
-          <Button type="submit" size="lg" className="mt-2 w-full" disabled={pending}>
-            {pending ? "Sending…" : "Send reset link"}
-          </Button>
-        </form>
-      </CardContent>
-      <CardFooter className="justify-center px-6 text-sm sm:px-9">
-        <Link
-          href="/login"
-          className="inline-flex items-center gap-1.5 font-semibold text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="size-4" /> Back to sign in
+    <div className="flex flex-col gap-3.5">
+      <AuthHeader title="Reset your password" description="Enter your email and we’ll send you a link to get back in." />
+      {error && <AuthError>{error}</AuthError>}
+      <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
+        <AuthField id="email" label="Email">
+          <AuthInput
+            id="email"
+            type="email"
+            placeholder="you@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+            autoFocus
+            required
+          />
+        </AuthField>
+        <Button type="submit" fullWidth disabled={pending} className="mt-1">
+          {pending ? "Sending…" : "Send reset link"}
+        </Button>
+      </form>
+      <AuthSwitch prompt="Remembered it?">
+        <Link href="/login" className={authLinkClass}>
+          Back to sign in
         </Link>
-      </CardFooter>
-    </Card>
+      </AuthSwitch>
+    </div>
   );
 }

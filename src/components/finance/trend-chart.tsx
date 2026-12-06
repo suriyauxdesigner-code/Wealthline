@@ -8,7 +8,7 @@ import { ChartTooltip } from "./chart-tooltip";
 export interface TrendSeries {
   key: string;
   label: string;
-  color: string; // css var, e.g. "var(--chart-1)"
+  color: string; // css var, e.g. "var(--wl-color-chart-1)"
   area?: boolean;
 }
 
@@ -39,23 +39,23 @@ export function TrendChart({
             </linearGradient>
           ))}
         </defs>
-        <CartesianGrid vertical={false} stroke="var(--border)" strokeOpacity={0.7} />
+        <CartesianGrid vertical={false} stroke="var(--wl-color-chart-grid)" />
         <XAxis
           dataKey={xKey}
           tickLine={false}
           axisLine={false}
           tickMargin={10}
-          tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+          tick={{ fill: "var(--wl-color-text-tertiary)", fontSize: 11 }}
           minTickGap={24}
         />
         <YAxis
           tickLine={false}
           axisLine={false}
           width={52}
-          tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+          tick={{ fill: "var(--wl-color-text-tertiary)", fontSize: 11 }}
           tickFormatter={(v) => formatINR(Number(v), { compact: compactCurrency })}
         />
-        <Tooltip content={<ChartTooltip />} cursor={{ stroke: "var(--border)", strokeWidth: 1.5 }} />
+        <Tooltip content={<ChartTooltip />} cursor={{ stroke: "var(--wl-color-chart-track)", strokeWidth: 1.5 }} />
         {series.map((s, i) =>
           s.area ? (
             <Area

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Paperclip, Plus, ScanLine } from "lucide-react";
+import { PaperclipIcon, PlusIcon, ScanIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -306,7 +306,7 @@ export function AddTransactionDialog({
         <DialogTrigger asChild>
           {trigger ?? (
             <Button size="sm">
-              <Plus /> Add transaction
+              <PlusIcon /> Add transaction
             </Button>
           )}
         </DialogTrigger>
@@ -346,7 +346,7 @@ export function AddTransactionDialog({
                 disabled={scanning}
                 onClick={() => receiptInputRef.current?.click()}
               >
-                <ScanLine /> {scanning ? "Scanning screenshot…" : "Upload payment screenshot"}
+                <ScanIcon /> {scanning ? "Scanning screenshot…" : "Upload payment screenshot"}
               </Button>
               <p className="mt-1.5 text-center text-xs text-muted-foreground">
                 Reads the merchant, amount, date and category where possible — review everything below before saving.
@@ -586,7 +586,7 @@ export function AddTransactionDialog({
             )}
 
             <Button type="button" variant="outline" className="col-span-2 border-dashed text-muted-foreground" disabled>
-              <Paperclip /> Attach receipt
+              <PaperclipIcon /> Attach receipt
             </Button>
           </div>
 

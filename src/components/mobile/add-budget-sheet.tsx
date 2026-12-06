@@ -3,13 +3,15 @@
 import * as React from "react";
 import { toast } from "sonner";
 import { Morph } from "cube-motion/react";
+import { CalendarBlankIcon, CaretDownIcon, CheckIcon, RepeatIcon } from "@phosphor-icons/react";
 
 import { MobileBottomSheet } from "./bottom-sheet";
-import { MobileFieldRow } from "./field-row";
-import { MobileListPicker } from "./list-picker";
 import { MobileDiscardSheet, useDiscardGuard, useIsDirty } from "./discard-guard";
-import { resolveIcon } from "@/components/finance/icon-map";
+import { Button, CategoryIcon, Field, ListCard, ListRow, fieldBoxClass, type IconComponent } from "./ui";
+import { Menu, MenuDivider, MenuItem } from "@/components/activity/menu";
+import { categoryTone, resolveIcon } from "@/components/finance/icon-map";
 import { useAppStore } from "@/lib/store";
+import { cn } from "@/lib/utils";
 import type { Budget } from "@/lib/types";
 
 interface MobileAddBudgetSheetProps {
@@ -19,6 +21,30 @@ interface MobileAddBudgetSheetProps {
   editBudget?: Budget;
 }
 
+/** Select-style Input (Figma "Input" with trailing chevron) that can anchor a Menu. */
+const SelectTrigger = React.forwardRef<
+  HTMLButtonElement,
+  React.ButtonHTMLAttributes<HTMLButtonElement> & { leadingIcon?: IconComponent; active?: boolean }
+>(function SelectTrigger({ leadingIcon: Leading, active, className, children, ...props }, ref) {
+  return (
+    <button
+      ref={ref}
+      type="button"
+      className={cn(fieldBoxClass, "text-left", active && "border-[1.5px] border-wl-focus", className)}
+      {...props}
+    >
+      {Leading && <Leading className="size-5 shrink-0 text-wl-fg" weight="fill" />}
+      <span className="min-w-0 flex-1 truncate">{children}</span>
+      <CaretDownIcon className="size-5 shrink-0 text-wl-fg" weight="bold" />
+    </button>
+  );
+});
+
+/**
+ * Figma "Sheet · Add budget" (+ "· Dropdown", 45:6675): Category select,
+ * Monthly limit, Resets select opening a Menu, Create budget CTA. Budgets
+ * are monthly in the data model, so the Resets menu only enables Monthly.
+ */
 export function MobileAddBudgetSheet({ open, onOpenChange, editBudget }: MobileAddBudgetSheetProps) {
   const isEdit = !!editBudget;
   const categories = useAppStore((s) => s.categories);
@@ -31,29 +57,31 @@ export function MobileAddBudgetSheet({ open, onOpenChange, editBudget }: MobileA
   const availableCategories = categories.filter((c) => c.kind === "expense" && !budgetedCategoryIds.has(c.id));
 
   const [categoryPickerOpen, setCategoryPickerOpen] = React.useState(false);
+  const [resetsOpen, setResetsOpen] = React.useState(false);
   const [categoryId, setCategoryId] = React.useState(editBudget?.categoryId ?? "");
   const [limit, setLimit] = React.useState(editBudget ? String(editBudget.limit) : "");
   const [submitting, setSubmitting] = React.useState(false);
 
   const selectedCategoryId = categoryId || availableCategories[0]?.id || "";
-  const editCategory = editBudget ? categories.find((c) => c.id === editBudget.categoryId) : undefined;
+  const selectedCategory = categories.find((c) => c.id === (isEdit ? editBudget!.categoryId : selectedCategoryId));
 
   const isDirty = useIsDirty({ categoryId, limit });
   const { confirmOpen, requestClose, keepEditing, discardChanges } = useDiscardGuard(isDirty, () => onOpenChange(false));
 
+  const numericLimit = Number(limit);
+  const canSubmit = numericLimit > 0 && (isEdit || !!selectedCategoryId) && !submitting;
+
   async function handleSubmit() {
-    const numericLimit = Number(limit);
     if (!numericLimit || numericLimit <= 0) return;
     setSubmitting(true);
     try {
       if (isEdit) {
         await updateBudget(editBudget!.id, { limit: numericLimit });
-        toast.success("Budget updated", { description: editCategory?.name });
+        toast.success("Budget updated", { description: selectedCategory?.name });
       } else {
         if (!selectedCategoryId) return;
         await addBudget({ categoryId: selectedCategoryId, limit: numericLimit });
-        const category = categories.find((c) => c.id === selectedCategoryId);
-        toast.success("Budget added", { description: category?.name });
+        toast.success("Budget added", { description: selectedCategory?.name });
       }
       onOpenChange(false);
     } finally {
@@ -68,87 +96,109 @@ export function MobileAddBudgetSheet({ open, onOpenChange, editBudget }: MobileA
     onOpenChange(false);
   }
 
-  const title = isEdit ? "Edit budget" : "Add budget";
+  const noCategoriesLeft = !isEdit && availableCategories.length === 0;
 
   return (
     <>
-    <MobileBottomSheet open={open} onOpenChange={onOpenChange} onRequestClose={requestClose} title={title}>
-        <div className="flex flex-col gap-3">
-          {!isEdit && (
-            <p className="text-[14px] font-semibold leading-5 tracking-[-0.56px] text-wl-muted">Set a monthly limit for one category.</p>
-          )}
-          {!isEdit && availableCategories.length === 0 ? (
-            <p className="text-[14px] text-wl-muted">Every expense category already has a budget.</p>
-          ) : (
-            <>
+      <MobileBottomSheet
+        open={open}
+        onOpenChange={onOpenChange}
+        onRequestClose={requestClose}
+        title={isEdit ? "Edit budget" : "Add budget"}
+        footer={
+          noCategoriesLeft ? undefined : (
+            <div className="flex flex-col gap-2">
+              <Button fullWidth disabled={!canSubmit} onClick={handleSubmit}>
+                <Morph active={submitting} off={isEdit ? "Save changes" : "Create budget"} on="Saving…" />
+              </Button>
+              {isEdit && (
+                <Button variant="ghost" fullWidth className="text-wl-fg-danger" onClick={handleDelete}>
+                  Delete budget
+                </Button>
+              )}
+            </div>
+          )
+        }
+      >
+        {noCategoriesLeft ? (
+          <p className="pb-2 type-body-m text-wl-fg-2">Every expense category already has a budget.</p>
+        ) : (
+          <div className="flex flex-col gap-3.5">
+            <Field label="Category">
               {isEdit ? (
-                <div className="flex h-16 flex-col justify-center gap-1 border-b border-wl-border">
-                  <span className="text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">Category</span>
-                  <span className="text-[16px] font-semibold leading-6 tracking-[-0.32px] text-wl-ink">{editCategory?.name}</span>
+                <div className={cn(fieldBoxClass, "text-wl-fg-2")}>
+                  <span className="min-w-0 flex-1 truncate">{selectedCategory?.name}</span>
                 </div>
               ) : (
-                <MobileFieldRow
-                  label="Category"
-                  value={categories.find((c) => c.id === selectedCategoryId)?.name ?? "Select"}
-                  onClick={() => setCategoryPickerOpen(true)}
-                />
+                <SelectTrigger onClick={() => setCategoryPickerOpen(true)}>
+                  {selectedCategory?.name ?? "Select"}
+                </SelectTrigger>
               )}
-              <div className="flex h-16 flex-col justify-center gap-1 border-b border-wl-border">
-                <label className="text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">Monthly limit</label>
+            </Field>
+
+            <Field label="Monthly limit">
+              <label className={fieldBoxClass}>
+                {limit && <span className="-mr-2.5">₹</span>}
                 <input
-                  value={limit}
+                  value={limit ? Number(limit).toLocaleString("en-IN") : ""}
                   onChange={(e) => setLimit(e.target.value.replace(/[^0-9]/g, ""))}
-                  placeholder="0"
+                  placeholder="₹0"
                   inputMode="numeric"
-                  className="bg-transparent text-[16px] font-semibold leading-6 tracking-[-0.32px] text-wl-ink placeholder:text-wl-muted focus:outline-none"
+                  aria-label="Monthly limit"
+                  className="h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-wl-fg-3"
                 />
-              </div>
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={handleSubmit}
-                className="mt-1 flex h-14 items-center justify-center rounded-full bg-wl-accent text-[15px] font-semibold text-white transition-transform active:scale-[0.98] disabled:bg-wl-disabled disabled:text-wl-muted"
+              </label>
+            </Field>
+
+            <Field label="Resets">
+              <Menu
+                open={resetsOpen}
+                onOpenChange={setResetsOpen}
+                trigger={
+                  <SelectTrigger leadingIcon={RepeatIcon} active={resetsOpen}>
+                    Monthly
+                  </SelectTrigger>
+                }
               >
-                <Morph active={submitting} off={isEdit ? "Save changes" : "Save budget"} on="Saving…" />
-              </button>
-              {isEdit && (
-                <button
-                  type="button"
-                  onClick={handleDelete}
-                  className="flex h-11 items-center justify-center text-[14px] font-semibold text-wl-error"
-                >
-                  Delete budget
-                </button>
-              )}
-            </>
-          )}
-        </div>
-    </MobileBottomSheet>
-
-    {categoryPickerOpen && (
-      <MobileBottomSheet
-        open={categoryPickerOpen}
-        onOpenChange={setCategoryPickerOpen}
-        onRequestClose={() => setCategoryPickerOpen(false)}
-        title="Budget category"
-        stacked
-      >
-        <MobileListPicker
-          options={availableCategories.map((c) => ({
-            id: c.id,
-            label: c.name,
-            icon: React.createElement(resolveIcon(c.icon), { className: "size-6 text-wl-ink", strokeWidth: 1.75 }),
-          }))}
-          selectedId={selectedCategoryId}
-          onSelect={(id) => {
-            setCategoryId(id);
-            setCategoryPickerOpen(false);
-          }}
-        />
+                <MenuItem disabled>Weekly</MenuItem>
+                <MenuItem selected>Monthly</MenuItem>
+                <MenuItem disabled>Yearly</MenuItem>
+                <MenuDivider />
+                <MenuItem icon={CalendarBlankIcon} disabled>
+                  Custom period…
+                </MenuItem>
+              </Menu>
+            </Field>
+          </div>
+        )}
       </MobileBottomSheet>
-    )}
 
-    <MobileDiscardSheet open={confirmOpen} noun="budget" onKeepEditing={keepEditing} onDiscard={discardChanges} />
+      {categoryPickerOpen && (
+        <MobileBottomSheet
+          open={categoryPickerOpen}
+          onOpenChange={setCategoryPickerOpen}
+          onRequestClose={() => setCategoryPickerOpen(false)}
+          title="Budget category"
+          stacked
+        >
+          <ListCard className="mb-1">
+            {availableCategories.map((c) => (
+              <ListRow
+                key={c.id}
+                leading={<CategoryIcon icon={resolveIcon(c.icon)} tone={categoryTone(c)} />}
+                title={c.name}
+                trailing={c.id === selectedCategoryId ? <CheckIcon className="size-5 shrink-0 text-wl-fg-brand" weight="bold" /> : "none"}
+                onClick={() => {
+                  setCategoryId(c.id);
+                  setCategoryPickerOpen(false);
+                }}
+              />
+            ))}
+          </ListCard>
+        </MobileBottomSheet>
+      )}
+
+      <MobileDiscardSheet open={confirmOpen} noun="budget" onKeepEditing={keepEditing} onDiscard={discardChanges} />
     </>
   );
 }

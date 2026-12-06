@@ -1,11 +1,32 @@
 "use client";
 
 import * as React from "react";
-import { ArrowLeftRight, Download, MoreHorizontal, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import {
+  ArrowsLeftRightIcon,
+  DotsThreeIcon,
+  DownloadSimpleIcon,
+  FunnelSimpleIcon,
+  PencilSimpleIcon,
+  ReceiptIcon,
+  TrashIcon,
+} from "@phosphor-icons/react";
 import { Reveal } from "cube-motion/react";
 
 import { AddTransactionDialog } from "@/components/add-transaction-dialog";
+import { ActivityHeader } from "@/components/activity/activity-header";
+import { FilterSheet, type ActivityFilterState } from "@/components/activity/filter-sheet";
+import { useActivityMonth } from "@/components/activity/period-store";
+import {
+  EMPTY_FILTERS,
+  inWindow,
+  resolveDateWindow,
+  transactionMatches,
+  type DateMode,
+  type TransactionFilterValues,
+} from "@/components/activity/transaction-filters";
 import { MobileAddTransactionSheet } from "@/components/mobile/add-transaction-sheet";
+import { MobileTransactionDetailSheet } from "@/components/mobile/transaction-detail-sheet";
+import { MobileTransactionRow } from "@/components/finance/mobile-transaction-row";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -34,17 +55,15 @@ import { resolveIcon } from "@/components/finance/icon-map";
 import { MerchantIcon } from "@/components/finance/merchant-icon";
 import { PageHeader } from "@/components/layout/page-header";
 import {
-  MobileCard,
-  MobileChips,
-  MobileEmpty,
-  MobileIconBubble,
-  MobileIconButton,
-  MobilePage,
-  MobilePrimaryButton,
+  Card as MobileCardPrimitive,
+  Chip,
+  EmptyState as MobileEmptyState,
+  ListCard,
+  MobileScreen,
+  SearchField,
 } from "@/components/mobile/ui";
 import { useAppStore } from "@/lib/store";
 import { formatINR } from "@/lib/calculations";
-import { isInRange, resolvePeriod } from "@/lib/selectors";
 import { cn } from "@/lib/utils";
 import type { Category, Transaction, TransactionType } from "@/lib/types";
 import { toast } from "sonner";
@@ -65,6 +84,29 @@ const FALLBACK_CATEGORY: Category = {
   icon: "MoreHorizontal",
   color: "chart-9",
 };
+
+const MOBILE_TYPE_CHIPS = [
+  { value: "all", label: "All" },
+  { value: "expense", label: "Expenses" },
+  { value: "income", label: "Income" },
+  { value: "transfer", label: "Transfers" },
+];
+
+/** Figma day header right side: the day's net (income − expenses), e.g. "−₹656". */
+function signedINR(net: number): string {
+  if (net === 0) return formatINR(0);
+  return `${net > 0 ? "+" : "−"}${formatINR(Math.abs(net))}`;
+}
+
+/** Figma "Stat tile" (20:75) without the delta badge. */
+function StatTile({ label, value, valueClassName }: { label: string; value: string; valueClassName?: string }) {
+  return (
+    <MobileCardPrimitive className="flex min-w-0 flex-1 flex-col gap-2.5 rounded-wl-lg p-4">
+      <p className="truncate type-body-s text-wl-fg-2">{label}</p>
+      <p className={cn("truncate type-num-l tabular-nums", valueClassName ?? "text-wl-fg")}>{value}</p>
+    </MobileCardPrimitive>
+  );
+}
 
 export default function TransactionsPage() {
   const { transactions, accounts, categories, deleteTransaction, deleteTransactions } = useAppStore();
@@ -87,51 +129,87 @@ export default function TransactionsPage() {
   const [page, setPage] = React.useState(1);
   const [editing, setEditing] = React.useState<Transaction | null>(null);
   const [mobileCreateOpen, setMobileCreateOpen] = React.useState(false);
-  const [mobileEditing, setMobileEditing] = React.useState<Transaction | null>(null);
-  // Mobile Activity's own "Period" row — independent of desktop's filters.
-  const [mobileShowAllTime, setMobileShowAllTime] = React.useState(false);
-  const today = new Date();
-  const thisMonth = resolvePeriod("this-month", today);
+  const [mobileDetail, setMobileDetail] = React.useState<Transaction | null>(null);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = React.useState(false);
+  // Mobile Activity's Date filter (Figma Filters sheet) — relative to the
+  // Activity month chosen in the top bar's month picker.
+  const [mobileDateMode, setMobileDateMode] = React.useState<DateMode>("month");
+  const [mobileCustomRange, setMobileCustomRange] = React.useState<{ start: Date; end: Date } | null>(null);
+  const activityMonth = useActivityMonth();
+
+  // Picking a new Activity month resets the Date filter to that month.
+  const [lastActivityMonth, setLastActivityMonth] = React.useState(activityMonth);
+  if (lastActivityMonth !== activityMonth) {
+    setLastActivityMonth(activityMonth);
+    setMobileDateMode("month");
+  }
+
+  const filterValues: TransactionFilterValues = { type, categoryId, accountId, minAmount, maxAmount };
 
   const activeCount = [type !== "all", categoryId !== "all", accountId !== "all", !!minAmount, !!maxAmount].filter(
     Boolean
   ).length;
 
   const filtered = React.useMemo(() => {
+    const f: TransactionFilterValues = { type, categoryId, accountId, minAmount, maxAmount };
     return transactions
-      .filter((t) => (type === "all" ? true : t.type === type))
-      .filter((t) => (categoryId === "all" ? true : t.categoryId === categoryId))
-      .filter((t) => (accountId === "all" ? true : t.accountId === accountId || t.toAccountId === accountId))
-      .filter((t) => (minAmount ? t.amount >= Number(minAmount) : true))
-      .filter((t) => (maxAmount ? t.amount <= Number(maxAmount) : true))
-      .filter((t) =>
-        search
-          ? t.merchant.toLowerCase().includes(search.toLowerCase()) ||
-            t.notes?.toLowerCase().includes(search.toLowerCase())
-          : true
-      )
+      .filter((t) => transactionMatches(t, f, search))
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   }, [transactions, search, type, categoryId, accountId, minAmount, maxAmount]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const pageItems = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-  React.useEffect(() => setPage(1), [search, type, categoryId, accountId, minAmount, maxAmount]);
+  // Back to page 1 whenever the filters change (render-time reset, no effect).
+  const filterKey = [search, type, categoryId, accountId, minAmount, maxAmount].join("|");
+  const [lastFilterKey, setLastFilterKey] = React.useState(filterKey);
+  if (lastFilterKey !== filterKey) {
+    setLastFilterKey(filterKey);
+    setPage(1);
+  }
 
-  // Mobile only: `filtered` already applies search + type (categoryId/
-  // accountId/amount stay "all" there, since mobile has no controls for
-  // them); this layers the Period toggle on top and groups by day.
-  const mobileFiltered = mobileShowAllTime
-    ? filtered
-    : filtered.filter((t) => isInRange(t, thisMonth.start, thisMonth.end));
-  const mobileGroups: { label: string; items: Transaction[] }[] = [];
+  // Mobile: `filtered` applies search + type/category/account/amount; the
+  // Date filter layers on top, then rows are grouped by day.
+  const mobileWindow = resolveDateWindow(mobileDateMode, activityMonth, mobileCustomRange);
+  const mobileFiltered = filtered.filter((t) => inWindow(t, mobileWindow));
+  const mobileGroups: { key: string; label: string; net: number; items: Transaction[] }[] = [];
   for (const t of mobileFiltered) {
-    const d = new Date(t.date + "T00:00:00");
-    const isToday = d.toDateString() === today.toDateString();
-    const label = isToday ? "Today" : d.toLocaleDateString("en-IN", { day: "numeric", month: "long" });
+    const key = t.date.slice(0, 10);
     const lastGroup = mobileGroups[mobileGroups.length - 1];
-    if (lastGroup && lastGroup.label === label) lastGroup.items.push(t);
-    else mobileGroups.push({ label, items: [t] });
+    const delta = t.type === "income" ? t.amount : t.type === "expense" ? -t.amount : 0;
+    if (lastGroup && lastGroup.key === key) {
+      lastGroup.items.push(t);
+      lastGroup.net += delta;
+    } else {
+      const label = new Date(key + "T00:00:00").toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
+      mobileGroups.push({ key, label, net: delta, items: [t] });
+    }
+  }
+
+  const mobileFilterState: ActivityFilterState = {
+    filters: filterValues,
+    dateMode: mobileDateMode,
+    custom: mobileCustomRange,
+  };
+
+  function countForDraft(draft: ActivityFilterState): number {
+    const w = resolveDateWindow(draft.dateMode, activityMonth, draft.custom);
+    return transactions.filter((t) => transactionMatches(t, draft.filters, search) && inWindow(t, w)).length;
+  }
+
+  function applyMobileFilters(next: ActivityFilterState) {
+    setType(next.filters.type);
+    setCategoryId(next.filters.categoryId);
+    setAccountId(next.filters.accountId);
+    setMinAmount(next.filters.minAmount);
+    setMaxAmount(next.filters.maxAmount);
+    setMobileDateMode(next.dateMode);
+    setMobileCustomRange(next.custom);
+  }
+
+  function resetMobileFilters() {
+    applyMobileFilters({ filters: EMPTY_FILTERS, dateMode: "month", custom: null });
+    setSearch("");
   }
 
   function toggleSelect(id: string) {
@@ -171,160 +249,106 @@ export default function TransactionsPage() {
     setSelected(new Set());
   }
 
-  const hasMobileQuery = !!search || type !== "all";
-  // Period totals for the summary card — ignore search/type so the card
-  // always reads as "this period", not "this filtered view".
-  const mobilePeriodTxns = mobileShowAllTime
-    ? transactions
-    : transactions.filter((t) => isInRange(t, thisMonth.start, thisMonth.end));
+  // Filters beyond the type chips (category / account / amount / date).
+  const mobileExtraFilters =
+    [categoryId !== "all", accountId !== "all", !!minAmount, !!maxAmount, mobileDateMode !== "month"].filter(Boolean).length;
+  const hasMobileQuery = !!search || type !== "all" || mobileExtraFilters > 0;
+  // Period totals for the stat tiles — ignore search/filters so they always
+  // read as "this period", not "this filtered view".
+  const mobilePeriodTxns = transactions.filter((t) => inWindow(t, mobileWindow));
   const mobileIn = mobilePeriodTxns.filter((t) => t.type === "income").reduce((s, t) => s + t.amount, 0);
   const mobileOut = mobilePeriodTxns.filter((t) => t.type === "expense").reduce((s, t) => s + t.amount, 0);
-  const monthLabel = thisMonth.start.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+  const mobileEyebrow =
+    mobileDateMode === "month"
+      ? undefined
+      : `${mobileWindow.label} · ${mobilePeriodTxns.length} transaction${mobilePeriodTxns.length === 1 ? "" : "s"}`;
+  const mobileIsEmpty = mobilePeriodTxns.length === 0 && !hasMobileQuery;
 
   return (
     <>
-      <MobilePage
-        title="Activity"
-        subtitle={`${mobileFiltered.length} transaction${mobileFiltered.length === 1 ? "" : "s"} · ${mobileShowAllTime ? "All time" : monthLabel}`}
-        action={<MobileIconButton icon={Plus} variant="dark" label="Add transaction" onClick={() => setMobileCreateOpen(true)} />}
-      >
-        <MobileChips
-          options={[
-            { value: "month", label: monthLabel },
-            { value: "all", label: "All time" },
-          ]}
-          value={mobileShowAllTime ? "all" : "month"}
-          onChange={(v) => setMobileShowAllTime(v === "all")}
-        />
+      <MobileScreen backdrop>
+        <ActivityHeader active="transactions" eyebrow={mobileEyebrow} />
 
-        <MobileCard className="grid grid-cols-2 gap-4">
-          <div>
-            <p className="text-[13px] font-medium text-wl-muted">Money in</p>
-            <p className="mt-0.5 text-[22px] font-semibold tracking-[-0.6px] text-wl-positive tabular-nums">{formatINR(mobileIn)}</p>
-          </div>
-          <div>
-            <p className="text-[13px] font-medium text-wl-muted">Money out</p>
-            <p className="mt-0.5 text-[22px] font-semibold tracking-[-0.6px] text-wl-ink tabular-nums">{formatINR(mobileOut)}</p>
-          </div>
-        </MobileCard>
-
-        <MobileChips
-          variant="segmented"
-          options={[
-            { value: "all", label: "All" },
-            { value: "expense", label: "Expenses" },
-            { value: "income", label: "Income" },
-          ]}
-          value={type === "expense" || type === "income" ? type : "all"}
-          onChange={setType}
-        />
-
-        <label className="shadow-soft flex h-12 items-center gap-3 rounded-full bg-wl-surface pl-4">
-          <Search className="size-5 text-wl-muted" strokeWidth={1.8} />
-          <span className="sr-only">Search transactions</span>
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search transactions"
-            className="h-full flex-1 bg-transparent pr-4 text-[14px] font-medium text-wl-ink placeholder:text-wl-muted focus:outline-none"
-          />
-        </label>
-
-        {mobileGroups.length === 0 ? (
-          <MobileEmpty
-            icon={ArrowLeftRight}
-            title={hasMobileQuery ? "No matches" : "No transactions yet"}
-            description={
-              hasMobileQuery
-                ? "Try a different search or filter."
-                : mobileShowAllTime
-                  ? "Record your first income or expense to see it here."
-                  : "Nothing recorded this month yet."
-            }
-            action={
-              <MobilePrimaryButton onClick={() => setMobileCreateOpen(true)}>
-                <Plus className="size-4" /> Add transaction
-              </MobilePrimaryButton>
-            }
+        {mobileIsEmpty ? (
+          <MobileEmptyState
+            icon={ReceiptIcon}
+            title="No transactions yet"
+            description="Add one by hand, scan a UPI screenshot, or link your bank to import automatically."
+            actionLabel="Add transaction"
+            onAction={() => setMobileCreateOpen(true)}
           />
         ) : (
-          <Reveal as="div" targets="children" className="flex flex-col gap-4">
-            {mobileGroups.map((group) => (
-              <section key={group.label} className="flex flex-col gap-2">
-                <h2 className="px-1 text-[13px] font-semibold text-wl-muted">{group.label}</h2>
-                <MobileCard className="px-4 py-1">
-                  <div className="divide-y divide-wl-border">
-                    {group.items.map((t) => {
-                      const category = getCategory(t.categoryId);
-                      const account = getAccount(t.accountId);
-                      const isPositive = t.type === "income";
-                      const sign = isPositive ? "+" : t.type === "expense" ? "−" : "";
-                      return (
-                        <div key={t.id} className="flex h-[68px] items-center gap-3">
-                          <MobileIconBubble className="overflow-hidden">
-                            <MerchantIcon merchant={t.merchant} categoryIcon={category.icon} className="size-5 text-wl-ink" strokeWidth={1.8} />
-                          </MobileIconBubble>
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-[15px] font-semibold leading-5 tracking-[-0.2px] text-wl-ink">{t.merchant}</p>
-                            <p className="mt-0.5 truncate text-[12px] font-medium leading-4 text-wl-muted">
-                              {category.name} · {account?.name ?? "—"}
-                            </p>
-                          </div>
-                          <p
-                            className={cn(
-                              "shrink-0 text-[15px] font-semibold leading-5 tabular-nums",
-                              isPositive ? "text-wl-positive" : "text-wl-ink"
-                            )}
-                          >
-                            {sign}
-                            {formatINR(t.amount)}
-                          </p>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <button
-                                type="button"
-                                className="-mr-2 flex size-11 shrink-0 items-center justify-center rounded-full text-wl-muted active:bg-wl-chip"
-                              >
-                                <MoreHorizontal className="size-[18px]" />
-                                <span className="sr-only">Actions for {t.merchant}</span>
-                              </button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              {t.type !== "investment" && (
-                                <DropdownMenuItem onClick={() => setMobileEditing(t)}>
-                                  <Pencil /> Edit
-                                </DropdownMenuItem>
-                              )}
-                              <DropdownMenuItem
-                                variant="destructive"
-                                onClick={() => {
-                                  deleteTransaction(t.id);
-                                  toast.success("Transaction deleted");
-                                }}
-                              >
-                                <Trash2 /> Delete
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </MobileCard>
-              </section>
-            ))}
-          </Reveal>
+          <>
+            <div className="flex gap-3">
+              <StatTile label="Money in" value={formatINR(mobileIn)} valueClassName="text-wl-fg-success" />
+              <StatTile label="Money out" value={formatINR(mobileOut)} />
+            </div>
+
+            <SearchField
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search transactions"
+              aria-label="Search transactions"
+            />
+
+            <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
+              {MOBILE_TYPE_CHIPS.map((o) => (
+                <Chip key={o.value} selected={type === o.value} onClick={() => setType(o.value)}>
+                  {o.label}
+                </Chip>
+              ))}
+              <Chip icon={FunnelSimpleIcon} selected={mobileExtraFilters > 0} onClick={() => setMobileFiltersOpen(true)}>
+                {mobileExtraFilters > 0 ? `Filters · ${mobileExtraFilters}` : "Filters"}
+              </Chip>
+            </div>
+
+            {mobileGroups.length === 0 ? (
+              <MobileEmptyState
+                icon={ReceiptIcon}
+                title="No matches"
+                description="Try a different search or filter."
+                actionLabel="Clear filters"
+                onAction={resetMobileFilters}
+              />
+            ) : (
+              <Reveal as="div" targets="children" className="flex flex-col gap-3">
+                {mobileGroups.map((group) => (
+                  <section key={group.key} className="flex flex-col gap-3">
+                    <div className="flex items-start justify-between px-1 pt-2">
+                      <h2 className="type-label-m text-wl-fg-2">{group.label}</h2>
+                      <p className="type-caption text-wl-fg-3 tabular-nums">{signedINR(group.net)}</p>
+                    </div>
+                    <ListCard>
+                      {group.items.map((t) => (
+                        <MobileTransactionRow key={t.id} transaction={t} onClick={() => setMobileDetail(t)} />
+                      ))}
+                    </ListCard>
+                  </section>
+                ))}
+              </Reveal>
+            )}
+          </>
         )}
-      </MobilePage>
+      </MobileScreen>
 
       {mobileCreateOpen && (
         <MobileAddTransactionSheet open={mobileCreateOpen} onOpenChange={setMobileCreateOpen} defaultType="expense" />
       )}
-      {mobileEditing && (
-        <MobileAddTransactionSheet
-          open={!!mobileEditing}
-          onOpenChange={(v) => !v && setMobileEditing(null)}
-          editTransaction={mobileEditing}
+      <MobileTransactionDetailSheet
+        transaction={mobileDetail}
+        open={!!mobileDetail}
+        onOpenChange={(v) => !v && setMobileDetail(null)}
+      />
+      {mobileFiltersOpen && (
+        <FilterSheet
+          open={mobileFiltersOpen}
+          onOpenChange={setMobileFiltersOpen}
+          value={mobileFilterState}
+          monthKey={activityMonth}
+          categories={categories}
+          accounts={accounts}
+          countFor={countForDraft}
+          onApply={applyMobileFilters}
         />
       )}
 
@@ -335,7 +359,7 @@ export default function TransactionsPage() {
           actions={
             <>
               <Button variant="outline" onClick={() => exportCsv(filtered)}>
-                <Download /> Export CSV
+                <DownloadSimpleIcon /> Export CSV
               </Button>
               <AddTransactionDialog />
             </>
@@ -429,7 +453,7 @@ export default function TransactionsPage() {
                 className="text-background hover:bg-background/15 hover:text-background"
                 onClick={() => exportCsv(filtered.filter((t) => selected.has(t.id)))}
               >
-                <Download /> Export selected
+                <DownloadSimpleIcon /> Export selected
               </Button>
               <Button
                 variant="ghost"
@@ -437,7 +461,7 @@ export default function TransactionsPage() {
                 className="text-background hover:bg-background/15 hover:text-background"
                 onClick={handleBulkDelete}
               >
-                <Trash2 /> Delete
+                <TrashIcon /> Delete
               </Button>
               <Button variant="secondary" size="sm" onClick={() => setSelected(new Set())}>
                 Clear
@@ -450,7 +474,7 @@ export default function TransactionsPage() {
           <CardContent className="px-0">
             {pageItems.length === 0 ? (
               <EmptyState
-                icon={ArrowLeftRight}
+                icon={ArrowsLeftRightIcon}
                 title="No transactions found"
                 description={
                   activeCount > 0 || search
@@ -523,12 +547,12 @@ export default function TransactionsPage() {
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" aria-label={`Actions for ${t.merchant}`}>
-                                <MoreHorizontal className="size-4" />
+                                <DotsThreeIcon className="size-4" />
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                               <DropdownMenuItem onClick={() => setEditing(t)}>
-                                <Pencil /> Edit
+                                <PencilSimpleIcon /> Edit
                               </DropdownMenuItem>
                               <DropdownMenuItem
                                 variant="destructive"
@@ -537,7 +561,7 @@ export default function TransactionsPage() {
                                   toast.success("Transaction deleted");
                                 }}
                               >
-                                <Trash2 /> Delete
+                                <TrashIcon /> Delete
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>

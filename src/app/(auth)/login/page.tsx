@@ -3,32 +3,20 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertCircle, ArrowRight, Eye, EyeOff } from "lucide-react";
 
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "@/components/mobile/ui";
 import { createClient } from "@/lib/supabase/client";
+import {
+  AuthError,
+  AuthField,
+  AuthHeader,
+  AuthInput,
+  AuthSwitch,
+  PasswordInput,
+  authLinkClass,
+} from "../_components/auth-ui";
 
-function PasswordInput(props: Omit<React.ComponentProps<typeof Input>, "type">) {
-  const [visible, setVisible] = React.useState(false);
-  return (
-    <div className="relative">
-      <Input {...props} type={visible ? "text" : "password"} className="h-12 pr-11" />
-      <button
-        type="button"
-        onClick={() => setVisible((v) => !v)}
-        className="absolute inset-y-0 right-1 my-auto flex size-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
-        aria-label={visible ? "Hide password" : "Show password"}
-      >
-        {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-      </button>
-    </div>
-  );
-}
-
+// Figma "Sign in" (64:10976 dark / 67:14639 light).
 export default function LoginPage() {
   return (
     <React.Suspense>
@@ -63,69 +51,45 @@ function LoginForm() {
   }
 
   return (
-    <Card className="gap-7 py-8 sm:py-10">
-      <CardHeader className="gap-2 px-6 sm:px-9">
-        <CardTitle className="text-[28px] leading-tight font-semibold tracking-[-0.9px]">Welcome back</CardTitle>
-        <CardDescription className="text-[14px] leading-5">
-          Sign in to see your money in one clear picture.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-5 px-6 sm:px-9">
-        {error && (
-          <Alert variant="destructive" className="rounded-2xl">
-            <AlertCircle />
-            <AlertDescription className="text-destructive/90">{error}</AlertDescription>
-          </Alert>
-        )}
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="email" className="text-[13px] font-medium text-muted-foreground">
-              Email
-            </Label>
-            <Input
-              id="email"
-              type="email"
-              placeholder="you@example.com"
-              className="h-12"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="email"
-              autoFocus
-              required
-            />
-          </div>
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <Label htmlFor="password" className="text-[13px] font-medium text-muted-foreground">
-                Password
-              </Label>
-              <Link href="/forgot-password" className="text-[13px] font-medium text-brand hover:underline">
-                Forgot password?
-              </Link>
-            </div>
-            <PasswordInput
-              id="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password"
-              required
-            />
-          </div>
-          <Button type="submit" size="lg" className="mt-2 w-full" disabled={pending}>
-            {pending ? "Signing in…" : (
-              <>
-                Sign in <ArrowRight />
-              </>
-            )}
+    <div className="flex flex-col gap-3.5">
+      <AuthHeader title="Welcome back" description="Sign in to see where your money stands today." />
+      {error && <AuthError>{error}</AuthError>}
+      <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
+        <AuthField id="email" label="Email">
+          <AuthInput
+            id="email"
+            type="email"
+            placeholder="you@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+            autoFocus
+            required
+          />
+        </AuthField>
+        <AuthField id="password" label="Password">
+          <PasswordInput
+            id="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="current-password"
+            required
+          />
+        </AuthField>
+        <div className="flex justify-end">
+          <Button variant="tertiary" size="s" href="/forgot-password">
+            Forgot password?
           </Button>
-        </form>
-      </CardContent>
-      <CardFooter className="justify-center px-6 text-sm text-muted-foreground sm:px-9">
-        Don&apos;t have an account?
-        <Link href="/signup" className="ml-1 font-semibold text-foreground hover:underline">
-          Create one
+        </div>
+        <Button type="submit" fullWidth disabled={pending}>
+          {pending ? "Signing in…" : "Sign in"}
+        </Button>
+      </form>
+      <AuthSwitch prompt="New to Wealthline?">
+        <Link href="/signup" className={authLinkClass}>
+          Create an account
         </Link>
-      </CardFooter>
-    </Card>
+      </AuthSwitch>
+    </div>
   );
 }

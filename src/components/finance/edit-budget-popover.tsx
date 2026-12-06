@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Pencil } from "lucide-react";
+import { PencilSimpleIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -28,7 +28,7 @@ export function EditBudgetPopover({ budgetId, currentLimit }: { budgetId: string
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" aria-label="Edit monthly limit">
-          <Pencil className="size-3.5" />
+          <PencilSimpleIcon className="size-3.5" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-60 space-y-3 rounded-2xl p-4">
