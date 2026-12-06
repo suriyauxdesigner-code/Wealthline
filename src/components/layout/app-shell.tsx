@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { AppSidebar } from "./app-sidebar";
+import { InstallPrompt } from "@/components/pwa/install-prompt";
 import { MobileNav } from "./mobile-nav";
 import { StoreInitializer } from "./store-initializer";
 import { Topbar } from "./topbar";
@@ -16,6 +17,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="mx-auto w-full max-w-[1320px]">{children}</div>
         </main>
       </div>
+      <InstallPrompt />
       <MobileNav />
     </div>
   );
