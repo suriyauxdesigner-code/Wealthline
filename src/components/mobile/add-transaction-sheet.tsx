@@ -9,6 +9,7 @@ import { MobileBottomSheet } from "./bottom-sheet";
 import { MobileFieldRow } from "./field-row";
 import { MobileListPicker } from "./list-picker";
 import { MobileDateField } from "./date-field";
+import { MobileTimeField, toTimeValue } from "./time-field";
 import { MobileCategoryPickerSheet } from "./category-picker-sheet";
 import { MobileAccountPickerSheet, AccountFieldIcon } from "./account-picker-sheet";
 import { parseISODate, toISODate } from "./date-picker-sheet";
@@ -140,6 +141,10 @@ function AddTransactionForm({ open, onOpenChange, defaultType = "expense", editT
   const [toAccountId, setToAccountId] = React.useState(editTransaction?.toAccountId ?? "");
   const [liabilityId, setLiabilityId] = React.useState(editTransaction?.liabilityId ?? "");
   const [date, setDate] = React.useState(editTransaction?.date ?? toISODate(new Date()));
+  // Transaction time — defaults to now; an edited entry keeps its own time.
+  const [time, setTime] = React.useState(() =>
+    toTimeValue(editTransaction?.createdAt ? new Date(editTransaction.createdAt) : new Date())
+  );
   const [notes, setNotes] = React.useState(editTransaction?.notes ?? "");
   const [tags, setTags] = React.useState(editTransaction?.tags?.join(", ") ?? "");
   const [recurring, setRecurring] = React.useState(false);
@@ -213,7 +218,7 @@ function AddTransactionForm({ open, onOpenChange, defaultType = "expense", editT
     if (parsed.merchant || parsed.amount || parsed.date) setScanned(true);
   }
 
-  const fieldsDirty = useIsDirty({ amount, merchant, categoryId, accountId, toAccountId, liabilityId, date, notes, tags, recurring, investmentId });
+  const fieldsDirty = useIsDirty({ amount, merchant, categoryId, accountId, toAccountId, liabilityId, date, time, notes, tags, recurring, investmentId });
   const isDirty = fieldsDirty || investTouched;
   const { confirmOpen, requestClose, keepEditing, discardChanges } = useDiscardGuard(isDirty, () => onOpenChange(false));
 
@@ -296,6 +301,7 @@ function AddTransactionForm({ open, onOpenChange, defaultType = "expense", editT
       liabilityId: showDebtField ? liabilityId || undefined : undefined,
       investmentId: isInvest ? investmentId || undefined : undefined,
       date,
+      createdAt: new Date(`${isoDate}T${time}:00`).toISOString(),
       notes: notes || undefined,
       tags: tags
         ? tags
@@ -423,7 +429,10 @@ function AddTransactionForm({ open, onOpenChange, defaultType = "expense", editT
             />
           )}
 
-          <MobileDateField label="Date" value={date} onChange={setDate} />
+          <div className="grid grid-cols-2 gap-3">
+            <MobileDateField label="Date" value={date} onChange={setDate} />
+            <MobileTimeField label="Time" value={time} onChange={setTime} />
+          </div>
 
           {showMerchant && (
             <MobileMerchantField

@@ -8,6 +8,7 @@
 // actions are now async. `recurring` is still seeded mock data pending a
 // later migration phase.
 
+import { compareTransactionsNewestFirst } from "@/lib/selectors";
 import { create } from "zustand";
 import { toast } from "sonner";
 
@@ -356,9 +357,7 @@ export const useAppStore = create<AppState>((set, get) => {
     try {
       const created = await transactionsRepo.createTransaction(t);
       set((state) => ({
-        transactions: [created, ...state.transactions].sort(
-          (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
-        ),
+        transactions: [created, ...state.transactions].sort(compareTransactionsNewestFirst),
       }));
       await applyTransactionEffects(created, 1);
       return created;
@@ -372,7 +371,9 @@ export const useAppStore = create<AppState>((set, get) => {
     try {
       const before = get().transactions.find((t) => t.id === id);
       const updated = await transactionsRepo.updateTransaction(id, patch);
-      set((state) => ({ transactions: state.transactions.map((t) => (t.id === id ? updated : t)) }));
+      set((state) => ({
+        transactions: state.transactions.map((t) => (t.id === id ? updated : t)).sort(compareTransactionsNewestFirst),
+      }));
       // Reverse the old effects (if any), then apply the new ones — this
       // correctly handles the amount, account(s), or linked debt changing.
       if (before) await applyTransactionEffects(before, -1);

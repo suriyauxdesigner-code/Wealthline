@@ -1,5 +1,6 @@
 "use client";
 
+import { compareTransactionsNewestFirst } from "@/lib/selectors";
 import * as React from "react";
 import {
   ArrowsLeftRightIcon,
@@ -154,7 +155,7 @@ export default function TransactionsPage() {
     const f: TransactionFilterValues = { type, categoryId, accountId, minAmount, maxAmount };
     return transactions
       .filter((t) => transactionMatches(t, f, search))
-      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+      .sort(compareTransactionsNewestFirst);
   }, [transactions, search, type, categoryId, accountId, minAmount, maxAmount]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
@@ -320,7 +321,7 @@ export default function TransactionsPage() {
                     </div>
                     <ListCard>
                       {group.items.map((t) => (
-                        <MobileTransactionRow key={t.id} transaction={t} onClick={() => setMobileDetail(t)} />
+                        <MobileTransactionRow key={t.id} transaction={t} timeOnly onClick={() => setMobileDetail(t)} />
                       ))}
                     </ListCard>
                   </section>

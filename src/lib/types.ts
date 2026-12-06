@@ -75,6 +75,7 @@ export interface Transaction {
   tags?: string[];
   recurringId?: string;
   attachment?: string;
+  createdAt?: string; // ISO timestamp — the transaction's time (defaults to when it was logged; editable in the add sheet)
 }
 
 // ---------- Budgets ----------

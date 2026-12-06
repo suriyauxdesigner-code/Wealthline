@@ -1,5 +1,6 @@
 "use client";
 
+import { entryTime } from "@/lib/selectors";
 import * as React from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { toast } from "sonner";
@@ -132,7 +133,7 @@ export function MobileTransactionDetailSheet({ transaction, open, onOpenChange }
             </CategoryIcon>
             <p className="max-w-full truncate type-label-l text-wl-fg">{tx.merchant}</p>
             <p className={cn("type-display-l tabular-nums", isIncome ? "text-wl-fg-success" : "text-wl-fg")}>{amountText}</p>
-            <p className="type-body-s text-wl-fg-3">{formatWhen(tx.date)}</p>
+            <p className="type-body-s text-wl-fg-3">{formatWhen(tx.date)}{tx.createdAt ? ` · ${entryTime(tx)}` : ""}</p>
           </div>
 
           <div className="flex flex-col rounded-wl-xl border border-wl-line-subtle bg-wl-surface-2 px-5 py-1">

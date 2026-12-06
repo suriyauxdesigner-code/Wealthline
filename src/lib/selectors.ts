@@ -206,3 +206,16 @@ export function daysElapsedInMonth(monthKey: string, today: Date): number {
   if (isCurrentMonth) return today.getDate();
   return new Date(y, m, 0).getDate(); // full days in that month
 }
+
+/** Newest first: by transaction date, then by when the entry was logged. */
+export function compareTransactionsNewestFirst(a: Transaction, b: Transaction): number {
+  const byDate = b.date.slice(0, 10).localeCompare(a.date.slice(0, 10));
+  if (byDate !== 0) return byDate;
+  return (b.createdAt ?? "").localeCompare(a.createdAt ?? "");
+}
+
+/** "9:41 pm" — the time an entry was logged, or "" when unknown. */
+export function entryTime(t: Transaction): string {
+  if (!t.createdAt) return "";
+  return new Date(t.createdAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+}

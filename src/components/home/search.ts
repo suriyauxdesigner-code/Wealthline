@@ -1,3 +1,4 @@
+import { compareTransactionsNewestFirst } from "@/lib/selectors";
 import { formatINR } from "@/lib/calculations";
 import type { Account, Category, Goal, Transaction } from "@/lib/types";
 
@@ -52,7 +53,7 @@ export function searchAll(
 
   const transactions = data.transactions
     .filter(txFilter)
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    .sort(compareTransactionsNewestFirst)
     .slice(0, 50);
 
   const textQuery = !cmp && month === null;

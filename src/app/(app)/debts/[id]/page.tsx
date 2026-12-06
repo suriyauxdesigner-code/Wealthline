@@ -1,5 +1,6 @@
 "use client";
 
+import { compareTransactionsNewestFirst } from "@/lib/selectors";
 import * as React from "react";
 import { use } from "react";
 import Link from "next/link";
@@ -68,7 +69,7 @@ export default function DebtDetailPage({ params }: { params: Promise<{ id: strin
   const [selectedTx, setSelectedTx] = React.useState<Transaction | null>(null);
 
   const payments = React.useMemo(
-    () => transactions.filter((t) => t.liabilityId === id).sort((a, b) => b.date.localeCompare(a.date)),
+    () => transactions.filter((t) => t.liabilityId === id).sort(compareTransactionsNewestFirst),
     [transactions, id]
   );
 

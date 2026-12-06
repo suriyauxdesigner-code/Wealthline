@@ -13,7 +13,7 @@ import { IconButton, ListCard, MobileScreen, SectionHeader, TopBarGreeting } fro
 import { displayName, useAuthUser } from "@/hooks/use-auth-user";
 import { generateInsights } from "@/lib/insights";
 import { calcNetWorthBreakdown } from "@/lib/net-worth-selectors";
-import { cashFlowForRange, getCurrentMonthKey, resolvePeriod } from "@/lib/selectors";
+import { cashFlowForRange, compareTransactionsNewestFirst, getCurrentMonthKey, resolvePeriod } from "@/lib/selectors";
 import { useAppStore } from "@/lib/store";
 import type { Transaction } from "@/lib/types";
 import {
@@ -128,7 +128,7 @@ export function HomeMobile() {
     currentMonthKey: getCurrentMonthKey(today),
   })[0];
   const dues = upcomingDues(liabilities, transactions, accounts, today).slice(0, 3);
-  const recent = [...transactions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 5);
+  const recent = [...transactions].sort(compareTransactionsNewestFirst).slice(0, 5);
   const isEmpty = accounts.length === 0 || transactions.length === 0;
 
   return (

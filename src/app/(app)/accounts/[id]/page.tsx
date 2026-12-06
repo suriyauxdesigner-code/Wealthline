@@ -1,5 +1,6 @@
 "use client";
 
+import { compareTransactionsNewestFirst } from "@/lib/selectors";
 import * as React from "react";
 import { use } from "react";
 import Link from "next/link";
@@ -91,7 +92,7 @@ export default function AccountDetailPage({ params }: { params: Promise<{ id: st
     () =>
       transactions
         .filter((t) => t.accountId === id || t.toAccountId === id)
-        .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)),
+        .sort(compareTransactionsNewestFirst),
     [transactions, id]
   );
   const visible = showAll ? accountTransactions : accountTransactions.slice(0, PAGE_SIZE);

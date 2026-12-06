@@ -1,5 +1,6 @@
 "use client";
 
+import { entryTime } from "@/lib/selectors";
 import Link from "next/link";
 
 import { formatINR } from "@/lib/calculations";
@@ -18,14 +19,16 @@ const FALLBACK_CATEGORY: Category = {
   color: "chart-9",
 };
 
-function timeOrDate(iso: string): string {
-  const d = new Date(iso);
-  const today = new Date();
-  const sameDay = d.toDateString() === today.toDateString();
-  // Date-only values (YYYY-MM-DD) carry no time — show the day instead.
-  const hasTime = iso.length > 10;
-  if (sameDay && hasTime) return d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
-  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+// Caption under the amount: the entry time ("9:41 pm") in day-grouped
+// lists; elsewhere the time for today's entries, else "5 Dec · 9:41 pm".
+function whenLabel(t: Transaction, timeOnly: boolean): string {
+  const time = entryTime(t);
+  if (timeOnly && time) return time;
+  const day = t.date.slice(0, 10);
+  const todayKey = new Date().toLocaleDateString("en-CA");
+  if (day === todayKey && time) return time;
+  const date = new Date(`${day}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  return time ? `${date} · ${time}` : date;
 }
 
 /**
@@ -38,8 +41,11 @@ export function MobileTransactionRow({
   href,
   onClick,
   className,
+  timeOnly = false,
 }: {
   transaction: Transaction;
+  /** Show only the entry time (the list is already grouped by day). */
+  timeOnly?: boolean;
   /** Defaults to the Activity list. Ignored when onClick is set. */
   href?: string;
   onClick?: () => void;
@@ -70,7 +76,7 @@ export function MobileTransactionRow({
           {sign}
           {formatINR(transaction.amount)}
         </p>
-        <p className="type-caption text-wl-fg-3">{timeOrDate(transaction.date)}</p>
+        <p className="type-caption text-wl-fg-3">{whenLabel(transaction, timeOnly)}</p>
       </div>
     </>
   );

@@ -16,10 +16,11 @@ interface TransactionRow {
   tags: string[] | null;
   recurring_id: string | null;
   attachment: string | null;
+  created_at: string | null;
 }
 
 const COLUMNS =
-  "id, account_id, to_account_id, liability_id, investment_id, type, amount, category_id, merchant, date, notes, tags, recurring_id, attachment";
+  "id, account_id, to_account_id, liability_id, investment_id, type, amount, category_id, merchant, date, notes, tags, recurring_id, attachment, created_at";
 
 function mapTransaction(row: TransactionRow): Transaction {
   return {
@@ -37,12 +38,15 @@ function mapTransaction(row: TransactionRow): Transaction {
     tags: row.tags ?? undefined,
     recurringId: row.recurring_id ?? undefined,
     attachment: row.attachment ?? undefined,
+    createdAt: row.created_at ?? undefined,
   };
 }
 
 export async function listTransactions(): Promise<Transaction[]> {
   const supabase = createClient();
-  const { data, error } = await supabase.from("transactions").select(COLUMNS).order("date", { ascending: false });
+  const { data, error } = await supabase.from("transactions").select(COLUMNS)
+    .order("date", { ascending: false })
+    .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
   return (data ?? []).map(mapTransaction);
 }
@@ -65,6 +69,7 @@ export async function createTransaction(input: Omit<Transaction, "id">): Promise
       tags: input.tags ?? null,
       recurring_id: input.recurringId ?? null,
       attachment: input.attachment ?? null,
+      ...(input.createdAt ? { created_at: input.createdAt } : {}),
     })
     .select(COLUMNS)
     .single();
@@ -88,6 +93,7 @@ export async function updateTransaction(id: string, patch: Partial<Transaction>)
   if (patch.tags !== undefined) update.tags = patch.tags ?? null;
   if (patch.recurringId !== undefined) update.recurring_id = patch.recurringId ?? null;
   if (patch.attachment !== undefined) update.attachment = patch.attachment ?? null;
+  if (patch.createdAt) update.created_at = patch.createdAt;
 
   const { data, error } = await supabase.from("transactions").update(update).eq("id", id).select(COLUMNS).single();
   if (error) throw new Error(error.message);
