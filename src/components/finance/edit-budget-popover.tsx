@@ -27,16 +27,16 @@ export function EditBudgetPopover({ budgetId, currentLimit }: { budgetId: string
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="size-6 text-muted-foreground">
-          <Pencil className="size-3" />
+        <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" aria-label="Edit monthly limit">
+          <Pencil className="size-3.5" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-56 space-y-3">
+      <PopoverContent className="w-60 space-y-3 rounded-2xl p-4">
         <div className="space-y-1.5">
-          <Label className="text-xs">Monthly limit</Label>
-          <Input value={value} onChange={(e) => setValue(e.target.value.replace(/[^0-9]/g, ""))} />
+          <Label className="text-xs font-medium text-muted-foreground">Monthly limit</Label>
+          <Input inputMode="numeric" value={value} onChange={(e) => setValue(e.target.value.replace(/[^0-9]/g, ""))} />
         </div>
-        <Button size="sm" className="w-full" onClick={save}>
+        <Button className="w-full" onClick={save}>
           Save
         </Button>
       </PopoverContent>

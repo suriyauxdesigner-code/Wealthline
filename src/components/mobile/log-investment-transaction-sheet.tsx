@@ -95,18 +95,18 @@ export function MobileLogInvestmentTransactionSheet({
     <MobileBottomSheet open={open} onOpenChange={onOpenChange} onRequestClose={requestClose} title={isEdit ? "Edit transaction" : "Log transaction"}>
       <div className="flex flex-col gap-3">
         {openingBalance && !isEdit && (
-          <p className="rounded-lg bg-wl-surface p-3 text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">
+          <p className="rounded-2xl bg-wl-chip p-3 text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">
             We found {openingBalance.quantity.toLocaleString("en-IN")} units at {formatINR(openingBalance.price, { decimals: 4 })} avg. cost with
             no logged history — pre-filled below as your opening Buy.
           </p>
         )}
-        <div className="flex gap-1 rounded-xl bg-wl-surface p-1">
+        <div className="flex gap-1 rounded-full bg-wl-chip p-1">
           {(Object.keys(TYPE_LABEL) as InvestmentTransactionType[]).map((t) => (
             <button
               key={t}
               type="button"
               onClick={() => setType(t)}
-              className={`flex-1 rounded-lg py-3 text-[14px] font-semibold leading-5 tracking-[-0.56px] ${type === t ? "bg-wl-disabled text-wl-ink" : "text-wl-muted"}`}
+              className={`flex-1 rounded-full py-2.5 text-[14px] font-semibold leading-5 tracking-[-0.56px] ${type === t ? "bg-wl-ink text-white" : "text-wl-muted"}`}
             >
               {TYPE_LABEL[t]}
             </button>
@@ -161,7 +161,7 @@ export function MobileLogInvestmentTransactionSheet({
           type="button"
           disabled={submitting}
           onClick={handleSubmit}
-          className="mt-1 flex h-[52px] items-center justify-center rounded-lg bg-wl-accent text-[15px] font-semibold tracking-[-0.6px] text-white disabled:opacity-60"
+          className="mt-1 flex h-14 items-center justify-center rounded-full bg-wl-accent text-[15px] font-semibold text-white transition-transform active:scale-[0.98] disabled:bg-wl-disabled disabled:text-wl-muted"
         >
           <Morph active={submitting} off={isEdit ? "Save changes" : "Log transaction"} on="Saving…" />
         </button>

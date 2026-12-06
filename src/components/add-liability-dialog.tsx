@@ -113,16 +113,16 @@ export function AddLiabilityDialog({ editLiability, trigger, open: openProp, onO
           )}
         </DialogTrigger>
       )}
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>{isEdit ? "Edit liability" : "Add liability"}</DialogTitle>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader className="pr-8">
+          <DialogTitle className="text-[22px] tracking-[-0.6px]">{isEdit ? "Edit liability" : "Add liability"}</DialogTitle>
           <DialogDescription>
             {isEdit ? "Update this liability's details." : "Track a loan or debt that counts against your net worth."}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="liability-name">Name</Label>
+          <div className="space-y-2">
+            <Label className="text-[13px] font-medium text-muted-foreground" htmlFor="liability-name">Name</Label>
             <Input
               id="liability-name"
               placeholder="e.g. Home Loan — SBI"
@@ -131,8 +131,8 @@ export function AddLiabilityDialog({ editLiability, trigger, open: openProp, onO
               autoFocus
             />
           </div>
-          <div className="space-y-1.5">
-            <Label>Type</Label>
+          <div className="space-y-2">
+            <Label className="text-[13px] font-medium text-muted-foreground">Type</Label>
             <Select value={type} onValueChange={(v) => setType(v as LiabilityType)}>
               <SelectTrigger className="w-full">
                 <SelectValue />
@@ -146,9 +146,9 @@ export function AddLiabilityDialog({ editLiability, trigger, open: openProp, onO
               </SelectContent>
             </Select>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="liability-principal">Principal</Label>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label className="text-[13px] font-medium text-muted-foreground" htmlFor="liability-principal">Principal</Label>
               <Input
                 id="liability-principal"
                 inputMode="numeric"
@@ -157,8 +157,8 @@ export function AddLiabilityDialog({ editLiability, trigger, open: openProp, onO
                 onChange={(e) => setPrincipal(e.target.value.replace(/[^0-9]/g, ""))}
               />
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="liability-outstanding">Outstanding</Label>
+            <div className="space-y-2">
+              <Label className="text-[13px] font-medium text-muted-foreground" htmlFor="liability-outstanding">Outstanding</Label>
               <Input
                 id="liability-outstanding"
                 inputMode="numeric"
@@ -168,9 +168,9 @@ export function AddLiabilityDialog({ editLiability, trigger, open: openProp, onO
               />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="liability-rate">Interest rate %</Label>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label className="text-[13px] font-medium text-muted-foreground" htmlFor="liability-rate">Interest rate %</Label>
               <Input
                 id="liability-rate"
                 inputMode="decimal"
@@ -179,8 +179,8 @@ export function AddLiabilityDialog({ editLiability, trigger, open: openProp, onO
                 onChange={(e) => setInterestRate(e.target.value.replace(/[^0-9.]/g, ""))}
               />
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="liability-payment">Monthly payment</Label>
+            <div className="space-y-2">
+              <Label className="text-[13px] font-medium text-muted-foreground" htmlFor="liability-payment">Monthly payment</Label>
               <Input
                 id="liability-payment"
                 inputMode="numeric"
@@ -190,11 +190,11 @@ export function AddLiabilityDialog({ editLiability, trigger, open: openProp, onO
               />
             </div>
           </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+          <DialogFooter className="pt-2">
+            <Button size="lg" type="button" variant="outline" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit">{isEdit ? "Save changes" : "Add liability"}</Button>
+            <Button size="lg" type="submit">{isEdit ? "Save changes" : "Add liability"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

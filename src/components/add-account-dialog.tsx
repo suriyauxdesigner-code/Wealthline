@@ -129,20 +129,20 @@ export function AddAccountDialog({ editAccount, trigger, open: openProp, onOpenC
           )}
         </DialogTrigger>
       )}
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>{isEdit ? "Edit account" : "Add account"}</DialogTitle>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader className="pr-8">
+          <DialogTitle className="text-[22px] tracking-[-0.6px]">{isEdit ? "Edit account" : "Add account"}</DialogTitle>
           <DialogDescription>
             {isEdit ? "Update this account's details." : "Track a new cash, bank, credit, or investment account."}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-1.5">
-            <Label>Name</Label>
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. ICICI Savings" autoFocus />
+          <div className="space-y-2">
+            <Label className="text-[13px] font-medium text-muted-foreground" htmlFor="account-name">Name</Label>
+            <Input id="account-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. ICICI Savings" autoFocus />
           </div>
-          <div className="space-y-1.5">
-            <Label>Type</Label>
+          <div className="space-y-2">
+            <Label className="text-[13px] font-medium text-muted-foreground">Type</Label>
             <Select value={typeIndex} onValueChange={setTypeIndex}>
               <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -152,37 +152,47 @@ export function AddAccountDialog({ editAccount, trigger, open: openProp, onOpenC
               </SelectContent>
             </Select>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="institution">Institution (optional)</Label>
-              <div className="flex items-center gap-2">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted">
-                  <AccountIcon
-                    name={name}
-                    institution={institution}
-                    group={typeOptions[Number(typeIndex)]?.group ?? "bank"}
-                    className="size-4 text-muted-foreground"
-                  />
-                </div>
-                <MerchantAutocomplete
-                  id="institution"
-                  value={institution}
-                  onChange={setInstitution}
-                  pastMerchantNames={pastInstitutionNames}
-                  placeholder="e.g. ICICI Bank"
+          <div className="space-y-2">
+            <Label className="text-[13px] font-medium text-muted-foreground" htmlFor="institution">Institution (optional)</Label>
+            <div className="flex items-center gap-2">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-card shadow-soft">
+                <AccountIcon
+                  name={name}
+                  institution={institution}
+                  group={typeOptions[Number(typeIndex)]?.group ?? "bank"}
+                  className="size-4 text-muted-foreground"
                 />
               </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Balance</Label>
-              <Input value={balance} onChange={(e) => setBalance(e.target.value.replace(/[^0-9]/g, ""))} placeholder="0" />
+              <MerchantAutocomplete
+                id="institution"
+                value={institution}
+                onChange={setInstitution}
+                pastMerchantNames={pastInstitutionNames}
+                placeholder="e.g. ICICI Bank"
+              />
             </div>
           </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+          <div className="space-y-2">
+            <Label className="text-[13px] font-medium text-muted-foreground" htmlFor="account-balance">Current balance</Label>
+            <div className="relative">
+              <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-2xl font-semibold text-muted-foreground">
+                ₹
+              </span>
+              <Input
+                id="account-balance"
+                inputMode="numeric"
+                className="h-16 rounded-2xl pl-10 text-3xl font-semibold tracking-[-1px] tabular-nums"
+                value={balance}
+                onChange={(e) => setBalance(e.target.value.replace(/[^0-9]/g, ""))}
+                placeholder="0"
+              />
+            </div>
+          </div>
+          <DialogFooter className="pt-2">
+            <Button size="lg" type="button" variant="outline" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit">{isEdit ? "Save changes" : "Add account"}</Button>
+            <Button size="lg" type="submit">{isEdit ? "Save changes" : "Add account"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

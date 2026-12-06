@@ -29,15 +29,17 @@ export function MobileTransactionRow({ transaction }: { transaction: Transaction
   const sign = isPositive ? "+" : isNeutral ? "" : "−";
 
   return (
-    <Link href="/transactions" className="flex h-[72px] items-center gap-3">
-      <MerchantIcon merchant={transaction.merchant} categoryIcon={category.icon} className="size-6 shrink-0 text-wl-ink" strokeWidth={1.75} />
+    <Link href="/transactions" className="flex h-[68px] items-center gap-3">
+      <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-wl-chip">
+        <MerchantIcon merchant={transaction.merchant} categoryIcon={category.icon} className="size-5 text-wl-ink" strokeWidth={1.8} />
+      </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[16px] font-semibold leading-6 tracking-[-0.32px] text-wl-ink">{transaction.merchant}</p>
-        <p className="truncate text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">
+        <p className="truncate text-[15px] font-semibold leading-5 tracking-[-0.2px] text-wl-ink">{transaction.merchant}</p>
+        <p className="mt-0.5 truncate text-[12px] font-medium leading-4 text-wl-muted">
           {formatRelativeDate(transaction.date)} · {account?.name ?? "—"}
         </p>
       </div>
-      <p className="shrink-0 text-[16px] font-semibold leading-6 tracking-[-0.32px] text-wl-ink">
+      <p className={`shrink-0 text-[15px] font-semibold leading-5 tabular-nums ${isPositive ? "text-wl-positive" : "text-wl-ink"}`}>
         {sign}
         {formatINR(transaction.amount)}
       </p>

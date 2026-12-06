@@ -60,7 +60,7 @@ export function MobileDiscardSheet({
         <button
           type="button"
           onClick={onKeepEditing}
-          className="mt-1 flex h-[52px] items-center justify-center rounded-lg bg-wl-accent text-[15px] font-semibold tracking-[-0.6px] text-white"
+          className="mt-1 flex h-14 items-center justify-center rounded-full bg-wl-accent text-[15px] font-semibold text-white transition-transform active:scale-[0.98]"
         >
           Keep editing
         </button>

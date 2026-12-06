@@ -67,14 +67,14 @@ export function AddBudgetDialog() {
           <Plus /> Add budget
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Add budget</DialogTitle>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader className="pr-8">
+          <DialogTitle className="text-[22px] tracking-[-0.6px]">Add budget</DialogTitle>
           <DialogDescription>Set a monthly spending limit for a category.</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-1.5">
-            <Label>Category</Label>
+          <div className="space-y-2">
+            <Label className="text-[13px] font-medium text-muted-foreground">Category</Label>
             <Select value={selectedCategoryId} onValueChange={setCategoryId}>
               <SelectTrigger className="w-full">
                 <SelectValue placeholder="Select a category" />
@@ -88,16 +88,16 @@ export function AddBudgetDialog() {
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="budget-limit">Monthly limit</Label>
+          <div className="space-y-2">
+            <Label className="text-[13px] font-medium text-muted-foreground" htmlFor="budget-limit">Monthly limit</Label>
             <div className="relative">
-              <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-muted-foreground">
+              <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-2xl font-semibold text-muted-foreground">
                 ₹
               </span>
               <Input
                 id="budget-limit"
                 inputMode="numeric"
-                className="pl-6"
+                className="h-16 rounded-2xl pl-10 text-3xl font-semibold tracking-[-1px] tabular-nums"
                 placeholder="0"
                 value={limit}
                 onChange={(e) => setLimit(e.target.value.replace(/[^0-9]/g, ""))}
@@ -105,11 +105,11 @@ export function AddBudgetDialog() {
               />
             </div>
           </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+          <DialogFooter className="pt-2">
+            <Button size="lg" type="button" variant="outline" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={!selectedCategoryId}>
+            <Button size="lg" type="submit" disabled={!selectedCategoryId}>
               Add budget
             </Button>
           </DialogFooter>

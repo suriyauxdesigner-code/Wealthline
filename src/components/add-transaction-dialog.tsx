@@ -311,9 +311,9 @@ export function AddTransactionDialog({
           )}
         </DialogTrigger>
       )}
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{isEdit ? "Edit transaction" : "Add transaction"}</DialogTitle>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader className="pr-8">
+          <DialogTitle className="text-[22px] tracking-[-0.6px]">{isEdit ? "Edit transaction" : "Add transaction"}</DialogTitle>
           <DialogDescription>
             {isEdit ? "Update the details of this transaction." : "Log an expense, income, transfer, or investment."}
           </DialogDescription>
@@ -321,7 +321,7 @@ export function AddTransactionDialog({
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <Tabs value={type} onValueChange={(v) => setType(v as TransactionType)}>
-            <TabsList className="grid w-full grid-cols-4">
+            <TabsList className="grid h-11 w-full grid-cols-4">
               {(Object.keys(TYPE_LABEL) as TransactionType[]).map((t) => (
                 <TabsTrigger key={t} value={t}>
                   {TYPE_LABEL[t]}
@@ -342,22 +342,22 @@ export function AddTransactionDialog({
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
+                className="w-full border-dashed"
                 disabled={scanning}
                 onClick={() => receiptInputRef.current?.click()}
               >
                 <ScanLine /> {scanning ? "Scanning screenshot…" : "Upload payment screenshot"}
               </Button>
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="mt-1.5 text-center text-xs text-muted-foreground">
                 Reads the merchant, amount, date and category where possible — review everything below before saving.
               </p>
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-4">
             {type === "investment" && (
-              <div className="col-span-2 space-y-1.5">
-                <Label>Investment</Label>
+              <div className="col-span-2 space-y-2">
+                <Label className="text-[13px] font-medium text-muted-foreground">Investment</Label>
                 <Select value={investmentId || "none"} onValueChange={handleInvestmentSelect}>
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder="General (no specific holding)" />
@@ -375,7 +375,7 @@ export function AddTransactionDialog({
             )}
 
             {isUnitBasedSelected && (
-              <div className="col-span-2 space-y-3">
+              <div className="col-span-2 space-y-4">
                 <Tabs value={investmentDirection} onValueChange={(v) => handleDirectionChange(v as BuySell)}>
                   <TabsList className="grid w-full grid-cols-2">
                     {(Object.keys(DIRECTION_LABEL) as BuySell[]).map((d) => (
@@ -385,9 +385,9 @@ export function AddTransactionDialog({
                     ))}
                   </TabsList>
                 </Tabs>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="inv-quantity">Quantity / units</Label>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label className="text-[13px] font-medium text-muted-foreground" htmlFor="inv-quantity">Quantity / units</Label>
                     <Input
                       id="inv-quantity"
                       inputMode="decimal"
@@ -397,8 +397,8 @@ export function AddTransactionDialog({
                       onChange={(e) => setInvestmentQuantity(e.target.value.replace(/[^0-9.]/g, ""))}
                     />
                   </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="inv-price">Price / NAV</Label>
+                  <div className="space-y-2">
+                    <Label className="text-[13px] font-medium text-muted-foreground" htmlFor="inv-price">Price / NAV</Label>
                     <Input
                       id="inv-price"
                       inputMode="decimal"
@@ -409,21 +409,23 @@ export function AddTransactionDialog({
                   </div>
                 </div>
                 {Number(investmentQuantity) > 0 && Number(investmentPrice) > 0 && (
-                  <p className="text-xs text-muted-foreground">
-                    Total {investmentDirection === "buy" ? "cost" : "proceeds"}:{" "}
-                    <span className="font-medium text-foreground">
+                  <div className="flex items-baseline justify-between rounded-2xl bg-muted px-4 py-3">
+                    <span className="text-[13px] font-medium text-muted-foreground">
+                      Total {investmentDirection === "buy" ? "cost" : "proceeds"}
+                    </span>
+                    <span className="text-xl font-semibold tracking-[-0.5px] tabular-nums">
                       {formatINR(Number(investmentQuantity) * Number(investmentPrice), { decimals: 2 })}
                     </span>
-                  </p>
+                  </div>
                 )}
               </div>
             )}
 
             {!isUnitBasedSelected && (
-              <div className="col-span-2 space-y-1.5">
-                <Label htmlFor="amount">{isValueBasedSelected ? "Contribution amount" : "Amount"}</Label>
+              <div className="col-span-2 space-y-2">
+                <Label className="text-[13px] font-medium text-muted-foreground" htmlFor="amount">{isValueBasedSelected ? "Contribution amount" : "Amount"}</Label>
                 <div className="relative">
-                  <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-muted-foreground">
+                  <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-2xl font-semibold text-muted-foreground">
                     ₹
                   </span>
                   <Input
@@ -431,7 +433,7 @@ export function AddTransactionDialog({
                     inputMode="decimal"
                     autoFocus
                     placeholder="0"
-                    className="pl-6 text-base font-medium tabular-nums"
+                    className="h-16 rounded-2xl pl-10 text-3xl font-semibold tracking-[-1px] tabular-nums"
                     value={amount}
                     onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
                   />
@@ -442,10 +444,10 @@ export function AddTransactionDialog({
               </div>
             )}
 
-            <div className="col-span-2 space-y-1.5">
-              <Label htmlFor="merchant">{type === "income" ? "Source" : "Merchant / description"}</Label>
+            <div className="col-span-2 space-y-2">
+              <Label className="text-[13px] font-medium text-muted-foreground" htmlFor="merchant">{type === "income" ? "Source" : "Merchant / description"}</Label>
               <div className="flex items-center gap-2">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted">
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-card shadow-soft">
                   <MerchantIcon
                     merchant={merchant}
                     categoryIcon={categories.find((c) => c.id === categoryId)?.icon ?? relevantCategories[0]?.icon ?? "MoreHorizontal"}
@@ -467,8 +469,8 @@ export function AddTransactionDialog({
             </div>
 
             {relevantCategories.length > 1 && (
-              <div className="space-y-1.5">
-                <Label>Category</Label>
+              <div className="space-y-2">
+                <Label className="text-[13px] font-medium text-muted-foreground">Category</Label>
                 <Select value={categoryId} onValueChange={setCategoryId}>
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder="Select" />
@@ -484,8 +486,8 @@ export function AddTransactionDialog({
               </div>
             )}
 
-            <div className={relevantCategories.length > 1 ? "space-y-1.5" : "col-span-2 space-y-1.5"}>
-              <Label>{accountLocked ? "Account (auto: broker)" : "Account"}</Label>
+            <div className={relevantCategories.length > 1 ? "space-y-2" : "col-span-2 space-y-2"}>
+              <Label className="text-[13px] font-medium text-muted-foreground">{accountLocked ? "Account (auto: broker)" : "Account"}</Label>
               <Select value={accountId} onValueChange={setAccountId} disabled={accountLocked}>
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Select" />
@@ -506,8 +508,8 @@ export function AddTransactionDialog({
             </div>
 
             {(type === "transfer" || type === "investment") && (
-              <div className="col-span-2 space-y-1.5">
-                <Label>
+              <div className="col-span-2 space-y-2">
+                <Label className="text-[13px] font-medium text-muted-foreground">
                   {type === "transfer"
                     ? "To account"
                     : isUnitBasedSelected && investmentDirection === "sell"
@@ -535,8 +537,8 @@ export function AddTransactionDialog({
             )}
 
             {showDebtField && (
-              <div className="col-span-2 space-y-1.5">
-                <Label>Pay toward a debt (optional)</Label>
+              <div className="col-span-2 space-y-2">
+                <Label className="text-[13px] font-medium text-muted-foreground">Pay toward a debt (optional)</Label>
                 <Select value={liabilityId || "none"} onValueChange={(v) => setLiabilityId(v === "none" ? "" : v)}>
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder="None" />
@@ -558,23 +560,23 @@ export function AddTransactionDialog({
               </div>
             )}
 
-            <div className="space-y-1.5">
-              <Label>Date</Label>
+            <div className="space-y-2">
+              <Label className="text-[13px] font-medium text-muted-foreground">Date</Label>
               <DatePicker date={date} onSelect={(d) => d && setDate(d)} />
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="tags">Tags</Label>
+            <div className="space-y-2">
+              <Label className="text-[13px] font-medium text-muted-foreground" htmlFor="tags">Tags</Label>
               <Input id="tags" placeholder="comma, separated" value={tags} onChange={(e) => setTags(e.target.value)} />
             </div>
 
-            <div className="col-span-2 space-y-1.5">
-              <Label htmlFor="notes">Notes</Label>
+            <div className="col-span-2 space-y-2">
+              <Label className="text-[13px] font-medium text-muted-foreground" htmlFor="notes">Notes</Label>
               <Textarea id="notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
             </div>
 
             {!isEdit && (
-              <div className="col-span-2 flex items-center justify-between rounded-md border border-border/70 px-3 py-2">
+              <div className="col-span-2 flex items-center justify-between rounded-2xl border border-border/70 bg-card px-4 py-3">
                 <div>
                   <p className="text-sm font-medium">Recurring</p>
                   <p className="text-xs text-muted-foreground">Repeat this transaction monthly</p>
@@ -583,16 +585,16 @@ export function AddTransactionDialog({
               </div>
             )}
 
-            <Button type="button" variant="outline" size="sm" className="col-span-2 text-muted-foreground" disabled>
+            <Button type="button" variant="outline" className="col-span-2 border-dashed text-muted-foreground" disabled>
               <Paperclip /> Attach receipt
             </Button>
           </div>
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+          <DialogFooter className="pt-2">
+            <Button size="lg" type="button" variant="outline" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={submitting}>
+            <Button size="lg" type="submit" disabled={submitting}>
               {submitting ? "Saving…" : isEdit ? "Save changes" : "Save transaction"}
             </Button>
           </DialogFooter>

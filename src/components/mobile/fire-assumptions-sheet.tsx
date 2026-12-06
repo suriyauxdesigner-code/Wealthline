@@ -113,7 +113,7 @@ export function MobileFireAssumptionsSheet({ open, onOpenChange }: MobileFireAss
             <button
               type="button"
               onClick={() => setStep(2)}
-              className="mt-1 flex h-[52px] items-center justify-center rounded-lg bg-wl-accent text-[15px] font-semibold tracking-[-0.6px] text-white"
+              className="mt-1 flex h-14 items-center justify-center rounded-full bg-wl-accent text-[15px] font-semibold text-white transition-transform active:scale-[0.98]"
             >
               Next · Financial assumptions
             </button>
@@ -127,7 +127,7 @@ export function MobileFireAssumptionsSheet({ open, onOpenChange }: MobileFireAss
             <button
               type="button"
               onClick={handleUpdate}
-              className="mt-1 flex h-[52px] items-center justify-center rounded-lg bg-wl-accent text-[15px] font-semibold tracking-[-0.6px] text-white"
+              className="mt-1 flex h-14 items-center justify-center rounded-full bg-wl-accent text-[15px] font-semibold text-white transition-transform active:scale-[0.98]"
             >
               Update plan
             </button>

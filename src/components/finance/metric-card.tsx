@@ -30,14 +30,18 @@ export function MetricCard({
 
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <div className="flex items-center gap-1.5 text-muted-foreground">
-        {Icon && <Icon className="size-3.5" />}
-        <span className="text-xs font-medium">{label}</span>
+      <div className="flex items-center gap-2 text-muted-foreground">
+        {Icon && (
+          <span className="flex size-7 items-center justify-center rounded-full bg-muted">
+            <Icon className="size-3.5" />
+          </span>
+        )}
+        <span className="text-[13px] font-medium">{label}</span>
       </div>
       <span
         className={cn(
-          "font-semibold tabular-nums tracking-tight",
-          size === "lg" ? "text-3xl" : "text-2xl"
+          "font-semibold tabular-nums tracking-[-0.04em]",
+          size === "lg" ? "text-[30px] leading-9" : "text-2xl"
         )}
       >
         {value}

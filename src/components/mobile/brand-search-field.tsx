@@ -79,7 +79,7 @@ export function MobileBrandSearchField({
         {icon}
       </div>
       {open && suggestions.length > 0 && (
-        <div className="absolute inset-x-0 top-full z-10 mt-1 flex max-h-64 flex-col gap-0.5 overflow-y-auto rounded-lg border border-wl-border bg-wl-surface p-1 shadow-md">
+        <div className="absolute inset-x-0 top-full z-10 mt-1 flex max-h-64 flex-col gap-0.5 overflow-y-auto rounded-2xl border border-wl-border bg-wl-surface p-1 shadow-xl">
           {suggestions.map((s, i) => (
             <button
               key={`${s.domain ?? s.name}-${i}`}

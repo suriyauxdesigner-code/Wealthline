@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { MoreHorizontal, Pencil, Plus, Target, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { Reveal } from "cube-motion/react";
 
 import { AddGoalDialog } from "@/components/add-goal-dialog";
@@ -16,12 +17,23 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Progress } from "@/components/ui/progress";
 import { EmptyState } from "@/components/finance/empty-state";
+import { MetricCard } from "@/components/finance/metric-card";
+import { PageHeader, StatStrip } from "@/components/layout/page-header";
+import {
+  MobileCard,
+  MobileEmpty,
+  MobileIconButton,
+  MobilePage,
+  MobilePrimaryButton,
+  MobileProgress,
+  MobileSectionHeader,
+  MobileStat,
+} from "@/components/mobile/ui";
 import { resolveIcon } from "@/components/finance/icon-map";
 import { useAppStore } from "@/lib/store";
 import { calcGoalProgress, calcRequiredMonthlyContribution, formatINR } from "@/lib/calculations";
 import type { Goal } from "@/lib/types";
-import { Target } from "lucide-react";
-import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 export default function GoalsPage() {
   const { goals, deleteGoal } = useAppStore();
@@ -29,51 +41,84 @@ export default function GoalsPage() {
   const [mobileCreateOpen, setMobileCreateOpen] = React.useState(false);
   const [mobileEditing, setMobileEditing] = React.useState<Goal | null>(null);
 
+  const totalSaved = goals.reduce((s, g) => s + g.currentAmount, 0);
+  const totalTarget = goals.reduce((s, g) => s + g.targetAmount, 0);
+  const totalMonthly = goals.reduce((s, g) => s + g.monthlyContribution, 0);
+
   return (
     <>
-      <div className="wl-mobile -mx-4 -mt-5 min-h-svh bg-wl-canvas px-6 pt-3 pb-6 lg:hidden">
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-[28px] font-semibold leading-9 tracking-[-1.12px] text-wl-ink">Goals</p>
-          <button
-            onClick={() => setMobileCreateOpen(true)}
-            className="flex size-11 items-center justify-center rounded-lg bg-wl-surface"
-          >
-            <Plus className="size-[22px] text-wl-ink" strokeWidth={1.75} />
-          </button>
-        </div>
-        <p className="mt-3 text-[14px] font-semibold leading-5 tracking-[-0.56px] text-wl-muted">Make room for what matters.</p>
-
+      <MobilePage
+        title="Goals"
+        subtitle="Make room for what matters."
+        action={<MobileIconButton icon={Plus} variant="dark" label="Add goal" onClick={() => setMobileCreateOpen(true)} />}
+      >
         {goals.length === 0 ? (
-          <p className="mt-6 text-center text-[14px] font-medium text-wl-muted">No goals yet — tap + to start one.</p>
+          <MobileEmpty
+            icon={Target}
+            title="No goals yet"
+            description="Save toward a trip, a home or a safety net — we'll show you what to put aside each month."
+            action={
+              <MobilePrimaryButton onClick={() => setMobileCreateOpen(true)}>
+                <Plus className="size-4" /> Create a goal
+              </MobilePrimaryButton>
+            }
+          />
         ) : (
-          <Reveal as="div" targets="children" className="mt-3 flex flex-col gap-3">
-            {goals.map((goal) => {
-              const progress = calcGoalProgress(goal.currentAmount, goal.targetAmount);
-              const required = calcRequiredMonthlyContribution(goal.currentAmount, goal.targetAmount, goal.targetDate);
-              const targetDateLabel = new Date(goal.targetDate).toLocaleDateString("en-IN", { month: "long", year: "numeric" });
-              return (
-                <button
-                  key={goal.id}
-                  onClick={() => setMobileEditing(goal)}
-                  className="flex flex-col gap-1 rounded-lg bg-wl-surface p-4 text-left"
-                >
-                  <p className="text-[16px] font-semibold leading-6 tracking-[-0.32px] text-wl-ink">{goal.name}</p>
-                  <p className="text-[28px] font-semibold leading-9 tracking-[-1.12px] text-wl-ink">{formatINR(goal.currentAmount)}</p>
-                  <p className="text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">
-                    of {formatINR(goal.targetAmount)} · {targetDateLabel}
-                  </p>
-                  <div className="mt-1 h-[3px] w-full rounded-lg bg-wl-disabled">
-                    <div className="h-full rounded-lg bg-wl-accent" style={{ width: `${progress}%` }} />
-                  </div>
-                  <p className="mt-1 text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">
-                    {goal.monthlyContribution > 0 ? `${formatINR(required)} / month to reach your goal` : "Set a monthly contribution"}
-                  </p>
-                </button>
-              );
-            })}
-          </Reveal>
+          <>
+            <MobileCard>
+              <MobileStat
+                label="Saved across goals"
+                value={formatINR(totalSaved)}
+                caption={`of ${formatINR(totalTarget)} · ${goals.length} ${goals.length === 1 ? "goal" : "goals"}`}
+              />
+              <MobileProgress value={totalTarget > 0 ? (totalSaved / totalTarget) * 100 : 0} className="mt-4" />
+            </MobileCard>
+
+            <div className="flex flex-col gap-3">
+              <MobileSectionHeader title="Your goals" />
+              <Reveal as="div" targets="children" className="flex flex-col gap-3">
+                {goals.map((goal) => {
+                  const Icon = resolveIcon(goal.icon);
+                  const progress = calcGoalProgress(goal.currentAmount, goal.targetAmount);
+                  const required = calcRequiredMonthlyContribution(goal.currentAmount, goal.targetAmount, goal.targetDate);
+                  const targetDateLabel = new Date(goal.targetDate).toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+                  return (
+                    <MobileCard
+                      as="button"
+                      key={goal.id}
+                      onClick={() => setMobileEditing(goal)}
+                      aria-label={`Edit ${goal.name}`}
+                      className="w-full p-4 transition-transform active:scale-[0.99]"
+                    >
+                      <div className="flex items-center gap-3">
+                        <span
+                          className="flex size-11 shrink-0 items-center justify-center rounded-full"
+                          style={{ backgroundColor: `color-mix(in oklch, var(--${goal.color}) 15%, transparent)` }}
+                        >
+                          <Icon className="size-5" strokeWidth={1.8} style={{ color: `var(--${goal.color})` }} />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[15px] font-semibold">{goal.name}</p>
+                          <p className="text-[13px] font-medium text-wl-muted">By {targetDateLabel}</p>
+                        </div>
+                        <p className="shrink-0 text-[13px] font-semibold text-wl-muted tabular-nums">{progress.toFixed(0)}%</p>
+                      </div>
+                      <p className="mt-4 text-[26px] font-semibold leading-8 tracking-[-0.9px] tabular-nums">
+                        {formatINR(goal.currentAmount)}
+                        <span className="ml-1.5 text-[13px] font-medium tracking-normal text-wl-muted">of {formatINR(goal.targetAmount)}</span>
+                      </p>
+                      <MobileProgress value={progress} className="mt-3" />
+                      <p className="mt-3 text-[12px] font-medium text-wl-muted">
+                        {goal.monthlyContribution > 0 ? `${formatINR(required)} / month to reach your goal` : "Set a monthly contribution"}
+                      </p>
+                    </MobileCard>
+                  );
+                })}
+              </Reveal>
+            </div>
+          </>
         )}
-      </div>
+      </MobilePage>
 
       {mobileCreateOpen && <MobileAddGoalSheet open={mobileCreateOpen} onOpenChange={setMobileCreateOpen} />}
       {mobileEditing && (
@@ -81,13 +126,19 @@ export default function GoalsPage() {
       )}
 
       <div className="hidden space-y-6 lg:block">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">Goals</h1>
-          <p className="text-sm text-muted-foreground">{goals.length} active goals</p>
-        </div>
-        <AddGoalDialog />
-      </div>
+        <PageHeader
+          title="Goals"
+          description={`${goals.length} active ${goals.length === 1 ? "goal" : "goals"}`}
+          actions={<AddGoalDialog />}
+        />
+
+        {goals.length > 0 && (
+          <StatStrip className="sm:grid-cols-3">
+            <MetricCard label="Saved so far" value={formatINR(totalSaved, { compact: true })} size="lg" />
+            <MetricCard label="Total target" value={formatINR(totalTarget, { compact: true })} size="lg" />
+            <MetricCard label="Monthly contributions" value={formatINR(totalMonthly, { compact: true })} size="lg" />
+          </StatStrip>
+        )}
 
       {goals.length === 0 ? (
         <Card>
@@ -105,24 +156,24 @@ export default function GoalsPage() {
             const onPace = goal.monthlyContribution >= required * 0.95;
 
             return (
-              <Card key={goal.id} className="gap-3 py-4">
-                <CardContent className="space-y-3 px-5">
+              <Card key={goal.id} className="gap-4 py-5">
+                <CardContent className="space-y-4 px-6">
                   <div className="flex items-start justify-between">
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex min-w-0 items-center gap-3">
                       <div
-                        className="flex size-8 items-center justify-center rounded-md"
+                        className="flex size-10 shrink-0 items-center justify-center rounded-full"
                         style={{ backgroundColor: `color-mix(in oklch, var(--${goal.color}) 15%, transparent)` }}
                       >
-                        <Icon className="size-4" style={{ color: `var(--${goal.color})` }} />
+                        <Icon className="size-[18px]" style={{ color: `var(--${goal.color})` }} />
                       </div>
-                      <div>
-                        <p className="text-sm font-medium leading-tight">{goal.name}</p>
+                      <div className="min-w-0">
+                        <p className="truncate text-[15px] font-semibold leading-tight">{goal.name}</p>
                         <p className="text-xs text-muted-foreground">Target: {targetDateLabel}</p>
                       </div>
                     </div>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="size-7">
+                        <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" aria-label={`More actions for ${goal.name}`}>
                           <MoreHorizontal className="size-4" />
                         </Button>
                       </DropdownMenuTrigger>
@@ -144,17 +195,22 @@ export default function GoalsPage() {
                   </div>
 
                   <div className="flex items-baseline justify-between">
-                    <span className="text-lg font-semibold tabular-nums">{formatINR(goal.currentAmount, { compact: true })}</span>
-                    <span className="text-xs text-muted-foreground">of {formatINR(goal.targetAmount, { compact: true })}</span>
+                    <span className="text-2xl font-semibold tracking-[-0.04em] tabular-nums">{formatINR(goal.currentAmount, { compact: true })}</span>
+                    <span className="text-sm text-muted-foreground">of {formatINR(goal.targetAmount, { compact: true })}</span>
                   </div>
-                  <Progress value={progress} />
-                  <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <Progress value={progress} className="h-2" indicatorClassName="bg-brand" />
+                  <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
                     <span>{progress.toFixed(0)}% funded</span>
-                    <span className={onPace ? "text-positive" : "text-warning-foreground"}>
+                    <span
+                      className={cn(
+                        "rounded-full px-2 py-0.5 font-semibold",
+                        onPace ? "bg-positive/10 text-positive" : "bg-warning/15 text-warning-foreground"
+                      )}
+                    >
                       {onPace ? "On pace" : "Behind pace"}
                     </span>
                   </div>
-                  <div className="border-t border-border/70 pt-2 text-xs text-muted-foreground">
+                  <div className="border-t border-border/60 pt-3 text-xs text-muted-foreground">
                     Required monthly contribution:{" "}
                     <span className="font-medium text-foreground">{formatINR(required, { compact: true })}</span>
                   </div>

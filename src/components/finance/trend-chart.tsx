@@ -34,16 +34,17 @@ export function TrendChart({
         <defs>
           {series.map((s, i) => (
             <linearGradient key={s.key} id={`fill-${i}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor={s.color} stopOpacity={0.22} />
-              <stop offset="95%" stopColor={s.color} stopOpacity={0} />
+              <stop offset="0%" stopColor={s.color} stopOpacity={0.24} />
+              <stop offset="100%" stopColor={s.color} stopOpacity={0} />
             </linearGradient>
           ))}
         </defs>
-        <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
+        <CartesianGrid vertical={false} stroke="var(--border)" strokeOpacity={0.7} />
         <XAxis
           dataKey={xKey}
           tickLine={false}
           axisLine={false}
+          tickMargin={10}
           tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
           minTickGap={24}
         />
@@ -54,7 +55,7 @@ export function TrendChart({
           tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
           tickFormatter={(v) => formatINR(Number(v), { compact: compactCurrency })}
         />
-        <Tooltip content={<ChartTooltip />} cursor={{ stroke: "var(--border)", strokeWidth: 1 }} />
+        <Tooltip content={<ChartTooltip />} cursor={{ stroke: "var(--border)", strokeWidth: 1.5 }} />
         {series.map((s, i) =>
           s.area ? (
             <Area
@@ -63,10 +64,11 @@ export function TrendChart({
               dataKey={s.key}
               name={s.label}
               stroke={s.color}
-              strokeWidth={2}
+              strokeWidth={2.5}
+              strokeLinecap="round"
               fill={`url(#fill-${i})`}
               dot={false}
-              activeDot={{ r: 4 }}
+              activeDot={{ r: 5, strokeWidth: 2, stroke: "var(--card)" }}
               isAnimationActive={false}
             />
           ) : (
@@ -76,10 +78,11 @@ export function TrendChart({
               dataKey={s.key}
               name={s.label}
               stroke={s.color}
-              strokeWidth={2}
+              strokeWidth={2.5}
+              strokeLinecap="round"
               strokeDasharray={s.key.includes("target") || s.key.includes("fireNumber") ? "5 4" : undefined}
               dot={false}
-              activeDot={{ r: 4 }}
+              activeDot={{ r: 5, strokeWidth: 2, stroke: "var(--card)" }}
               isAnimationActive={false}
             />
           )

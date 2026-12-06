@@ -39,7 +39,7 @@ export function MobileListPicker({
             <span className="text-[16px] font-semibold leading-6 tracking-[-0.32px] text-wl-ink">{o.label}</span>
             {o.subtitle && <span className="text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">{o.subtitle}</span>}
           </span>
-          {o.id === selectedId && <Check className="size-5 shrink-0 text-wl-accent" strokeWidth={2} />}
+          {o.id === selectedId && <Check className="size-5 shrink-0 text-wl-brand" strokeWidth={2.25} />}
         </button>
       ))}
     </div>

@@ -94,43 +94,53 @@ export function AddGoalDialog({ editGoal, trigger, open: openProp, onOpenChange 
           )}
         </DialogTrigger>
       )}
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>{isEdit ? "Edit goal" : "New goal"}</DialogTitle>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader className="pr-8">
+          <DialogTitle className="text-[22px] tracking-[-0.6px]">{isEdit ? "Edit goal" : "New goal"}</DialogTitle>
           <DialogDescription>
             {isEdit ? "Update this goal's details." : "Track progress toward a savings target."}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="goal-name">Name</Label>
+          <div className="space-y-2">
+            <Label className="text-[13px] font-medium text-muted-foreground" htmlFor="goal-name">Name</Label>
             <Input id="goal-name" placeholder="e.g. New Laptop" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label>Target amount</Label>
-              <Input value={target} onChange={(e) => setTarget(e.target.value.replace(/[^0-9]/g, ""))} placeholder="0" />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Current amount</Label>
-              <Input value={current} onChange={(e) => setCurrent(e.target.value.replace(/[^0-9]/g, ""))} placeholder="0" />
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label>Target date</Label>
-              <DatePicker date={date} onSelect={setDate} placeholder="Select" />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Monthly contribution</Label>
-              <Input value={contribution} onChange={(e) => setContribution(e.target.value.replace(/[^0-9]/g, ""))} placeholder="0" />
+          <div className="space-y-2">
+            <Label className="text-[13px] font-medium text-muted-foreground" htmlFor="goal-target">Target amount</Label>
+            <div className="relative">
+              <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-2xl font-semibold text-muted-foreground">
+                ₹
+              </span>
+              <Input
+                id="goal-target"
+                inputMode="numeric"
+                className="h-16 rounded-2xl pl-10 text-3xl font-semibold tracking-[-1px] tabular-nums"
+                value={target}
+                onChange={(e) => setTarget(e.target.value.replace(/[^0-9]/g, ""))}
+                placeholder="0"
+              />
             </div>
           </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label className="text-[13px] font-medium text-muted-foreground" htmlFor="goal-current">Saved so far</Label>
+              <Input id="goal-current" inputMode="numeric" value={current} onChange={(e) => setCurrent(e.target.value.replace(/[^0-9]/g, ""))} placeholder="0" />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[13px] font-medium text-muted-foreground" htmlFor="goal-contribution">Monthly contribution</Label>
+              <Input id="goal-contribution" inputMode="numeric" value={contribution} onChange={(e) => setContribution(e.target.value.replace(/[^0-9]/g, ""))} placeholder="0" />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label className="text-[13px] font-medium text-muted-foreground">Target date</Label>
+            <DatePicker date={date} onSelect={setDate} placeholder="Select" />
+          </div>
+          <DialogFooter className="pt-2">
+            <Button size="lg" type="button" variant="outline" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit">{isEdit ? "Save changes" : "Create goal"}</Button>
+            <Button size="lg" type="submit">{isEdit ? "Save changes" : "Create goal"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

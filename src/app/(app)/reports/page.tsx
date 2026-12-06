@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Download, LineChart } from "lucide-react";
+import { Download, LineChart, Sparkles } from "lucide-react";
 import { Rise } from "cube-motion/react";
 
 import { Button } from "@/components/ui/button";
@@ -10,10 +10,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { EmptyState } from "@/components/finance/empty-state";
 import { TrendChart } from "@/components/finance/trend-chart";
 import { InsightCard } from "@/components/finance/insight-card";
+import { MetricCard } from "@/components/finance/metric-card";
+import { PageHeader, StatStrip } from "@/components/layout/page-header";
+import { MobileCard, MobileChips, MobileIconButton, MobilePage, MobileProgress, MobileStat } from "@/components/mobile/ui";
 import { useAppStore } from "@/lib/store";
 import { calcSavingsRate, formatINR, formatPercent } from "@/lib/calculations";
 import { cashFlowForMonth, getCurrentMonthKey, monthLabel, previousMonthKeys } from "@/lib/selectors";
 import { generateInsights } from "@/lib/insights";
+import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
 function lastMonthKeys(currentMonthKey: string, count: number): string[] {
@@ -26,14 +30,30 @@ function lastMonthKeys(currentMonthKey: string, count: number): string[] {
   return out;
 }
 
+function LegendDot({ color, label }: { color: string; label: string }) {
+  return (
+    <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+      <span className="size-2 rounded-full" style={{ backgroundColor: color }} />
+      {label}
+    </span>
+  );
+}
+
 export default function ReportsPage() {
   const { transactions, budgets, categories, fireProfile, accounts } = useAppStore();
   const currentMonth = getCurrentMonthKey();
   const months = lastMonthKeys(currentMonth, 12);
   const [mobileMonthsAgo, setMobileMonthsAgo] = React.useState(0);
-  const mobileMonth = mobileMonthsAgo === 0 ? currentMonth : previousMonthKeys(currentMonth, mobileMonthsAgo)[0];
+  // previousMonthKeys(m, n) lists the n months before m, nearest first — so
+  // "n months ago" is the last entry.
+  const mobileMonth = mobileMonthsAgo === 0 ? currentMonth : previousMonthKeys(currentMonth, mobileMonthsAgo)[mobileMonthsAgo - 1];
   const mobileCashFlow = cashFlowForMonth(transactions, mobileMonth);
   const mobileIncomePct = mobileCashFlow.income > 0 ? (mobileCashFlow.remaining / mobileCashFlow.income) * 100 : 0;
+
+  const mobileMonthOptions = Array.from({ length: 12 }, (_, i) => ({
+    value: String(i),
+    label: i === 0 ? "This month" : i === 1 ? "Last month" : monthLabel(months[11 - i]),
+  }));
 
   const monthlyRows = months.map((m) => {
     const cf = cashFlowForMonth(transactions, m);
@@ -51,6 +71,11 @@ export default function ReportsPage() {
     month: monthLabel(r.month).split(" ")[0],
     "Savings rate": Number(r.savingsRate.toFixed(1)),
   }));
+
+  const yearIncome = monthlyRows.reduce((s, r) => s + r.income, 0);
+  const yearExpenses = monthlyRows.reduce((s, r) => s + r.expenses, 0);
+  const yearInvestments = monthlyRows.reduce((s, r) => s + r.investments, 0);
+  const yearSavingsRate = calcSavingsRate(yearIncome, yearExpenses);
 
   const investmentsTotal = accounts
     .filter((a) => a.group === "investment" || a.group === "other")
@@ -82,173 +107,221 @@ export default function ReportsPage() {
     toast.success("Report exported");
   }
 
+  const mobileBars = [
+    { label: "Income", value: mobileCashFlow.income, pct: mobileCashFlow.income > 0 ? 100 : 0, tone: "brand" as const },
+    {
+      label: "Expenses",
+      value: mobileCashFlow.expenses,
+      pct: mobileCashFlow.income > 0 ? Math.min(100, (mobileCashFlow.expenses / mobileCashFlow.income) * 100) : 0,
+      tone: "error" as const,
+    },
+    {
+      label: "Invested this month",
+      value: mobileCashFlow.investments,
+      pct: mobileCashFlow.income > 0 ? Math.min(100, (mobileCashFlow.investments / mobileCashFlow.income) * 100) : 0,
+      tone: "ink" as const,
+    },
+  ];
+
   return (
     <>
-      <Rise as="div" targets="children" className="wl-mobile -mx-4 -mt-5 min-h-svh bg-wl-canvas px-6 pt-3 pb-6 lg:hidden">
-        <p className="text-[28px] font-semibold leading-9 tracking-[-1.12px] text-wl-ink">Reports</p>
+      <MobilePage
+        title="Reports"
+        subtitle="Where your money went, month by month"
+        action={<MobileIconButton icon={Download} label="Export yearly summary" onClick={exportSummary} />}
+      >
+        <MobileChips
+          options={mobileMonthOptions}
+          value={String(mobileMonthsAgo)}
+          onChange={(v) => setMobileMonthsAgo(Number(v))}
+          className="-mx-5 px-5"
+        />
 
-        <button
-          onClick={() => setMobileMonthsAgo((v) => (v >= 11 ? 0 : v + 1))}
-          className="mt-3 flex h-16 w-full flex-col justify-center gap-1 text-left"
-        >
-          <span className="text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">Period</span>
-          <span className="text-[16px] font-semibold leading-6 tracking-[-0.32px] text-wl-ink">{monthLabel(mobileMonth)}</span>
-        </button>
-
-        <p className="mt-3 text-[14px] font-semibold leading-5 tracking-[-0.56px] text-wl-muted">Income left after expenses</p>
-        <p className="text-[48px] font-semibold leading-[56px] tracking-[-3.84px] text-wl-ink">{formatINR(mobileCashFlow.remaining)}</p>
-        <p className="text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">
-          {formatPercent(mobileIncomePct, 1)} of this month&apos;s income
-        </p>
-
-        <div className="mt-3 flex flex-col gap-3 rounded-lg bg-wl-surface p-4">
-          {(
-            [
-              ["Income", mobileCashFlow.income, mobileCashFlow.income > 0 ? 100 : 0],
-              ["Expenses", mobileCashFlow.expenses, mobileCashFlow.income > 0 ? Math.min(100, (mobileCashFlow.expenses / mobileCashFlow.income) * 100) : 0],
-              ["Invested this month", mobileCashFlow.investments, mobileCashFlow.income > 0 ? Math.min(100, (mobileCashFlow.investments / mobileCashFlow.income) * 100) : 0],
-            ] as const
-          ).map(([label, value, pct]) => (
-            <div key={label} className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between text-[14px] font-semibold leading-5 tracking-[-0.56px] text-wl-ink">
-                <span>{label}</span>
-                <span>{formatINR(value)}</span>
-              </div>
-              <div className="h-[3px] w-full rounded-lg bg-wl-disabled">
-                <div className="h-full rounded-lg bg-wl-accent" style={{ width: `${pct}%` }} />
-              </div>
+        <Rise as="div" targets="children" className="flex flex-col gap-4">
+          <MobileCard>
+            <MobileStat
+              label="Income left after expenses"
+              value={formatINR(mobileCashFlow.remaining)}
+              caption={`${formatPercent(mobileIncomePct, 1)} of ${monthLabel(mobileMonth)} income`}
+            />
+            <div className="mt-5 flex flex-col gap-4 border-t border-wl-border pt-5">
+              {mobileBars.map((b) => (
+                <div key={b.label} className="flex flex-col gap-2">
+                  <div className="flex items-center justify-between text-[14px]">
+                    <span className="font-medium text-wl-muted">{b.label}</span>
+                    <span className="font-semibold tabular-nums text-wl-ink">{formatINR(b.value)}</span>
+                  </div>
+                  <MobileProgress value={b.pct} tone={b.tone} />
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          </MobileCard>
 
-        <div className="mt-3 flex flex-col gap-1 rounded-lg bg-wl-surface p-4">
-          <div className="flex items-center justify-between text-[14px] font-semibold leading-5 tracking-[-0.56px] text-wl-ink">
-            <span>Remaining this month</span>
-            <span>{formatINR(mobileCashFlow.remaining)}</span>
-          </div>
-          <p className="text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">Income − expenses − investment contributions</p>
-        </div>
+          <MobileCard className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[15px] font-semibold">Remaining this month</p>
+              <p className="mt-0.5 text-[12px] font-medium text-wl-muted">Income − expenses − investment contributions</p>
+            </div>
+            <p
+              className={cn(
+                "shrink-0 text-[17px] font-semibold tabular-nums",
+                mobileCashFlow.remaining >= 0 ? "text-wl-positive" : "text-wl-error"
+              )}
+            >
+              {formatINR(mobileCashFlow.remaining)}
+            </p>
+          </MobileCard>
 
-        <p className="mt-3 text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">Choose a longer period to compare recorded months.</p>
-      </Rise>
+          <p className="px-1 text-center text-[12px] font-medium text-wl-muted">
+            Pick a month above to compare recorded months. Full 12-month charts are on desktop.
+          </p>
+        </Rise>
+      </MobilePage>
 
       <div className="hidden space-y-6 lg:block">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">Reports</h1>
-          <p className="text-sm text-muted-foreground">Trailing 12 months · {monthLabel(months[0])} – {monthLabel(months[months.length - 1])}</p>
+        <PageHeader
+          title="Reports"
+          description={`Trailing 12 months · ${monthLabel(months[0])} – ${monthLabel(months[months.length - 1])}`}
+          actions={
+            <Button variant="outline" onClick={exportSummary}>
+              <Download /> Export summary
+            </Button>
+          }
+        />
+
+        <StatStrip>
+          <MetricCard label="Income · 12 mo" value={formatINR(yearIncome, { compact: true })} size="lg" />
+          <MetricCard label="Expenses · 12 mo" value={formatINR(yearExpenses, { compact: true })} size="lg" />
+          <MetricCard label="Invested · 12 mo" value={formatINR(yearInvestments, { compact: true })} size="lg" />
+          <MetricCard label="Savings rate" value={formatPercent(yearSavingsRate, 1)} size="lg" />
+        </StatStrip>
+
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Card>
+            <CardHeader className="flex-row items-center justify-between">
+              <CardTitle className="text-base font-semibold">Income vs. expenses</CardTitle>
+              <div className="flex items-center gap-3">
+                <LegendDot color="var(--chart-1)" label="Income" />
+                <LegendDot color="var(--negative)" label="Expenses" />
+              </div>
+            </CardHeader>
+            <CardContent>
+              <TrendChart
+                data={trendData}
+                xKey="month"
+                series={[
+                  { key: "Income", label: "Income", color: "var(--chart-1)" },
+                  { key: "Expenses", label: "Expenses", color: "var(--negative)" },
+                ]}
+                height={240}
+              />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex-row items-center justify-between">
+              <CardTitle className="text-base font-semibold">Savings rate trend</CardTitle>
+              <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">%</span>
+            </CardHeader>
+            <CardContent>
+              <TrendChart
+                data={savingsRateData}
+                xKey="month"
+                series={[{ key: "Savings rate", label: "Savings rate", color: "var(--chart-1)", area: true }]}
+                height={240}
+                compactCurrency={false}
+              />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base font-semibold">Net worth growth</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <EmptyState
+                icon={LineChart}
+                title="History will build up over time"
+                description="Check back after using Wealthline for a while to see this trend."
+                className="py-14"
+              />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base font-semibold">Investment performance</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <EmptyState
+                icon={LineChart}
+                title="History will build up over time"
+                description="Check back after using Wealthline for a while to see this trend."
+                className="py-14"
+              />
+            </CardContent>
+          </Card>
         </div>
-        <Button variant="outline" size="sm" onClick={exportSummary}>
-          <Download /> Export summary
-        </Button>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm font-medium">Income vs. expenses</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <TrendChart
-              data={trendData}
-              xKey="month"
-              series={[
-                { key: "Income", label: "Income", color: "var(--chart-1)" },
-                { key: "Expenses", label: "Expenses", color: "var(--negative)" },
-              ]}
-              height={240}
-            />
-          </CardContent>
-        </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm font-medium">Savings rate trend</CardTitle>
+            <CardTitle className="flex items-center gap-2 text-base font-semibold">
+              <Sparkles className="size-4 text-brand" /> Insights
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            <TrendChart
-              data={savingsRateData}
-              xKey="month"
-              series={[{ key: "Savings rate", label: "Savings rate", color: "var(--chart-4)", area: true }]}
-              height={240}
-              compactCurrency={false}
-            />
+            {insights.length > 0 ? (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {insights.map((i) => (
+                  <InsightCard key={i.id} insight={i} />
+                ))}
+              </div>
+            ) : (
+              <EmptyState icon={Sparkles} title="Nothing to flag" description="Insights appear as your history builds up." className="py-10" />
+            )}
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm font-medium">Net worth growth</CardTitle>
+        <Card className="gap-0 py-0">
+          <CardHeader className="flex-row items-center justify-between py-5">
+            <CardTitle className="text-base font-semibold">Yearly financial summary</CardTitle>
+            <Button variant="ghost" size="sm" onClick={exportSummary}>
+              <Download /> CSV
+            </Button>
           </CardHeader>
-          <CardContent>
-            <EmptyState
-              icon={LineChart}
-              title="History will build up over time"
-              description="Check back after using Wealthline for a while to see this trend."
-              className="py-14"
-            />
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm font-medium">Investment performance</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <EmptyState
-              icon={LineChart}
-              title="History will build up over time"
-              description="Check back after using Wealthline for a while to see this trend."
-              className="py-14"
-            />
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm font-medium">Insights</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-3 sm:grid-cols-2">
-          {insights.map((i) => (
-            <InsightCard key={i.id} insight={i} />
-          ))}
-        </CardContent>
-      </Card>
-
-      <Card className="py-0">
-        <CardHeader className="border-b border-border/70 py-4">
-          <CardTitle className="text-sm font-medium">Yearly financial summary</CardTitle>
-        </CardHeader>
-        <CardContent className="px-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="pl-4">Month</TableHead>
-                <TableHead className="text-right">Income</TableHead>
-                <TableHead className="text-right">Expenses</TableHead>
-                <TableHead className="text-right">Investments</TableHead>
-                <TableHead className="text-right">Remaining</TableHead>
-                <TableHead className="pr-4 text-right">Savings rate</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {monthlyRows.map((r) => (
-                <TableRow key={r.month}>
-                  <TableCell className="pl-4 font-medium">{monthLabel(r.month)}</TableCell>
-                  <TableCell className="text-right tabular-nums text-positive">{formatINR(r.income, { compact: true })}</TableCell>
-                  <TableCell className="text-right tabular-nums">{formatINR(r.expenses, { compact: true })}</TableCell>
-                  <TableCell className="text-right tabular-nums">{formatINR(r.investments, { compact: true })}</TableCell>
-                  <TableCell className={`text-right tabular-nums ${r.remaining >= 0 ? "text-positive" : "text-negative"}`}>
-                    {formatINR(r.remaining, { compact: true })}
-                  </TableCell>
-                  <TableCell className="pr-4 text-right tabular-nums font-medium">{formatPercent(r.savingsRate, 0)}</TableCell>
+          <CardContent className="px-0 pb-2">
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="pl-6">Month</TableHead>
+                  <TableHead className="text-right">Income</TableHead>
+                  <TableHead className="text-right">Expenses</TableHead>
+                  <TableHead className="text-right">Investments</TableHead>
+                  <TableHead className="text-right">Remaining</TableHead>
+                  <TableHead className="pr-6 text-right">Savings rate</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+              </TableHeader>
+              <TableBody>
+                {monthlyRows.map((r) => (
+                  <TableRow key={r.month}>
+                    <TableCell className="py-3 pl-6 font-medium">{monthLabel(r.month)}</TableCell>
+                    <TableCell className="text-right tabular-nums text-positive">{formatINR(r.income, { compact: true })}</TableCell>
+                    <TableCell className="text-right tabular-nums">{formatINR(r.expenses, { compact: true })}</TableCell>
+                    <TableCell className="text-right tabular-nums">{formatINR(r.investments, { compact: true })}</TableCell>
+                    <TableCell className={cn("text-right tabular-nums", r.remaining >= 0 ? "text-positive" : "text-negative")}>
+                      {formatINR(r.remaining, { compact: true })}
+                    </TableCell>
+                    <TableCell className="pr-6 text-right">
+                      <span className="inline-flex rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold tabular-nums">
+                        {formatPercent(r.savingsRate, 0)}
+                      </span>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
       </div>
     </>
   );

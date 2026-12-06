@@ -91,16 +91,16 @@ export function AddOtherAssetDialog({ editAsset, trigger, open: openProp, onOpen
           )}
         </DialogTrigger>
       )}
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>{isEdit ? "Edit asset" : "Add other asset"}</DialogTitle>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader className="pr-8">
+          <DialogTitle className="text-[22px] tracking-[-0.6px]">{isEdit ? "Edit asset" : "Add other asset"}</DialogTitle>
           <DialogDescription>
             {isEdit ? "Update this asset's details." : "Property, vehicles, or anything else that counts toward net worth."}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="asset-name">Name</Label>
+          <div className="space-y-2">
+            <Label className="text-[13px] font-medium text-muted-foreground" htmlFor="asset-name">Name</Label>
             <Input
               id="asset-name"
               placeholder="e.g. Honda City"
@@ -109,8 +109,8 @@ export function AddOtherAssetDialog({ editAsset, trigger, open: openProp, onOpen
               autoFocus
             />
           </div>
-          <div className="space-y-1.5">
-            <Label>Category</Label>
+          <div className="space-y-2">
+            <Label className="text-[13px] font-medium text-muted-foreground">Category</Label>
             <Select value={category} onValueChange={(v) => setCategory(v as OtherAssetCategory)}>
               <SelectTrigger className="w-full">
                 <SelectValue />
@@ -124,21 +124,27 @@ export function AddOtherAssetDialog({ editAsset, trigger, open: openProp, onOpen
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="asset-value">Value</Label>
-            <Input
-              id="asset-value"
-              inputMode="numeric"
-              placeholder="0"
-              value={value}
-              onChange={(e) => setValue(e.target.value.replace(/[^0-9]/g, ""))}
-            />
+          <div className="space-y-2">
+            <Label className="text-[13px] font-medium text-muted-foreground" htmlFor="asset-value">Current value</Label>
+            <div className="relative">
+              <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-2xl font-semibold text-muted-foreground">
+                ₹
+              </span>
+              <Input
+                id="asset-value"
+                inputMode="numeric"
+                className="h-16 rounded-2xl pl-10 text-3xl font-semibold tracking-[-1px] tabular-nums"
+                placeholder="0"
+                value={value}
+                onChange={(e) => setValue(e.target.value.replace(/[^0-9]/g, ""))}
+              />
+            </div>
           </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+          <DialogFooter className="pt-2">
+            <Button size="lg" type="button" variant="outline" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit">{isEdit ? "Save changes" : "Add asset"}</Button>
+            <Button size="lg" type="submit">{isEdit ? "Save changes" : "Add asset"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

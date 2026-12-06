@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { Flame, SlidersHorizontal, Sparkles } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -10,6 +11,17 @@ import { Progress } from "@/components/ui/progress";
 import { FireProjectionChart } from "@/components/finance/fire-projection-chart";
 import { FinancialHealthCard } from "@/components/finance/financial-health-card";
 import { MobileFireAssumptionsSheet } from "@/components/mobile/fire-assumptions-sheet";
+import { PageHeader, StatStrip } from "@/components/layout/page-header";
+import {
+  MobileCard,
+  MobileIconBubble,
+  MobileIconButton,
+  MobilePage,
+  MobilePrimaryButton,
+  MobileProgress,
+  MobileSectionHeader,
+  MobileStat,
+} from "@/components/mobile/ui";
 import { useAppStore } from "@/lib/store";
 import { formatINR, formatPercent, projectFire, calcFinancialHealth } from "@/lib/calculations";
 import { cashFlowForMonth, getCurrentMonthKey, totalSpendForMonth } from "@/lib/selectors";
@@ -72,243 +84,282 @@ export default function FirePage() {
   // one sentence instead of competing with it.
   const onTrack = projection.fireAge !== null && projection.fireAge <= fireProfile.targetAge;
   const yearsGap = projection.fireAge !== null ? Math.abs(projection.fireAge - fireProfile.targetAge) : null;
+  const statusLabel = projection.fireAge === null ? "Out of reach at this pace" : onTrack ? "On track" : "Behind target";
+
+  const mobileAssumptions: [string, string][] = [
+    ["Current age", String(fireProfile.currentAge)],
+    ["Target retirement age", String(fireProfile.targetAge)],
+    ["Monthly retirement spending", formatINR(monthlyExpenses)],
+    ["Withdrawal rate", `${formatPercent(fireProfile.withdrawalRate, 1)} / year`],
+  ];
 
   return (
     <>
-      <div className="wl-mobile -mx-4 -mt-5 min-h-svh bg-wl-canvas px-6 pt-3 pb-6 lg:hidden">
-        <p className="text-[28px] font-semibold leading-9 tracking-[-1.12px] text-wl-ink">FIRE planner</p>
-        <p className="mt-3 text-[14px] font-semibold leading-5 tracking-[-0.56px] text-wl-muted">Financial independence, at your pace.</p>
-        <p className="mt-3 text-[14px] font-semibold leading-5 tracking-[-0.56px] text-wl-muted">Target in today&apos;s money</p>
-        <p className="text-[48px] font-semibold leading-[56px] tracking-[-3.84px] text-wl-ink">{formatINR(projection.fireNumberToday, { compact: true })}</p>
-        <p className="text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">Illustrative scenario · Not a guaranteed outcome</p>
+      <MobilePage
+        title="FIRE planner"
+        subtitle="Financial independence, at your pace."
+        action={<MobileIconButton icon={SlidersHorizontal} variant="dark" label="Edit assumptions" onClick={() => setMobileEditOpen(true)} />}
+      >
+        <MobileCard>
+          <MobileStat
+            label="Target in today's money"
+            value={formatINR(projection.fireNumberToday, { compact: true })}
+            caption="Illustrative scenario · Not a guaranteed outcome"
+          />
+          <div className="mt-5 rounded-2xl bg-wl-chip p-4">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[13px] font-medium text-wl-muted">Invested so far</span>
+              <span className="text-[13px] font-semibold tabular-nums">{formatPercent(projection.currentFirePercent, 1)}</span>
+            </div>
+            <MobileProgress value={projection.currentFirePercent} className="mt-2.5 bg-white" />
+            <p className="mt-2 text-[12px] font-medium text-wl-muted">
+              {formatINR(investmentsTotal, { compact: true })} of {formatINR(projection.fireNumberToday, { compact: true })}
+            </p>
+          </div>
+        </MobileCard>
 
-        <div className="mt-3 flex flex-col gap-3 rounded-lg bg-wl-surface p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-[14px] font-medium leading-5 tracking-[-0.56px] text-wl-muted">Current age</span>
-            <span className="text-[14px] font-semibold leading-5 tracking-[-0.56px] text-wl-ink">{fireProfile.currentAge}</span>
+        <MobileCard className="flex items-center gap-4">
+          <MobileIconBubble
+            icon={Flame}
+            className={cn(onTrack ? "bg-wl-positive/10 text-wl-positive" : "bg-wl-brand-soft text-wl-brand")}
+          />
+          <div className="min-w-0 flex-1">
+            <p className="text-[13px] font-medium text-wl-muted">{statusLabel}</p>
+            <p className="text-[18px] font-semibold tracking-[-0.4px]">
+              {projection.fireAge !== null
+                ? `Free at ${projection.fireAge}${projection.yearsRemaining !== null ? ` · ${projection.yearsRemaining} yrs` : ""}`
+                : "Raise your monthly investment"}
+            </p>
           </div>
-          <div className="flex items-center justify-between">
-            <span className="text-[14px] font-medium leading-5 tracking-[-0.56px] text-wl-muted">Target retirement age</span>
-            <span className="text-[14px] font-semibold leading-5 tracking-[-0.56px] text-wl-ink">{fireProfile.targetAge}</span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-[14px] font-medium leading-5 tracking-[-0.56px] text-wl-muted">Monthly retirement spending</span>
-            <span className="text-[14px] font-semibold leading-5 tracking-[-0.56px] text-wl-ink">{formatINR(monthlyExpenses)}</span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-[14px] font-medium leading-5 tracking-[-0.56px] text-wl-muted">Withdrawal rate</span>
-            <span className="text-[14px] font-semibold leading-5 tracking-[-0.56px] text-wl-ink">{formatPercent(fireProfile.withdrawalRate, 1)} / year</span>
-          </div>
+        </MobileCard>
+
+        <div className="flex flex-col gap-3">
+          <MobileSectionHeader title="Your assumptions" actionLabel="Edit" onAction={() => setMobileEditOpen(true)} />
+          <MobileCard className="py-1">
+            <div className="divide-y divide-wl-border">
+              {mobileAssumptions.map(([label, value]) => (
+                <div key={label} className="flex items-center justify-between gap-3 py-3.5">
+                  <span className="text-[14px] font-medium text-wl-muted">{label}</span>
+                  <span className="text-[14px] font-semibold tabular-nums text-wl-ink">{value}</span>
+                </div>
+              ))}
+            </div>
+          </MobileCard>
+          <p className="px-1 text-[12px] font-medium leading-4 text-wl-muted">
+            Target = yearly spending ÷ withdrawal rate. Future rupee amounts depend on inflation.
+          </p>
         </div>
-        <p className="mt-3 text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">
-          Target = yearly spending ÷ withdrawal rate. Future rupee amounts depend on inflation.
-        </p>
 
-        <button
-          type="button"
-          onClick={() => setMobileEditOpen(true)}
-          className="mt-3 flex h-[52px] items-center justify-center rounded-lg bg-wl-accent text-[15px] font-semibold tracking-[-0.6px] text-white"
-        >
-          Edit assumptions
-        </button>
-      </div>
+        <MobilePrimaryButton onClick={() => setMobileEditOpen(true)}>
+          <SlidersHorizontal className="size-4" /> Edit assumptions
+        </MobilePrimaryButton>
+      </MobilePage>
 
       {mobileEditOpen && <MobileFireAssumptionsSheet open={mobileEditOpen} onOpenChange={setMobileEditOpen} />}
 
       <div className="hidden space-y-6 lg:block">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight">FIRE</h1>
-        <p className="text-sm text-muted-foreground">Financial Independence, Retire Early — plan and simulate your path</p>
-      </div>
+        <PageHeader title="FIRE" description="Financial Independence, Retire Early — plan and simulate your path" />
 
-      {/* Inputs come first — every number below is derived from these. */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm font-medium">Your inputs</CardTitle>
-          <CardDescription>Change anything below and every calculation on this page updates instantly.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div>
-            <p className="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">Simulate</p>
-            <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
-              <SimSlider
-                label="Monthly investment"
-                value={fireProfile.monthlyInvestment}
-                min={20000}
-                max={100000}
-                step={1000}
-                format={(v) => formatINR(v, { compact: true })}
-                onChange={(v) => updateFireProfile({ monthlyInvestment: v })}
-              />
-              <SimSlider
-                label="Expected annual return"
-                value={fireProfile.expectedReturn}
-                min={6}
-                max={14}
-                step={0.5}
-                format={(v) => `${v}%`}
-                onChange={(v) => updateFireProfile({ expectedReturn: v })}
-              />
-              <SimSlider
-                label="Target retirement age"
-                value={fireProfile.targetAge}
-                min={35}
-                max={60}
-                step={1}
-                format={(v) => String(v)}
-                onChange={(v) => updateFireProfile({ targetAge: v })}
-              />
-              <SimSlider
-                label="Monthly expenses (retirement)"
-                value={monthlyExpenses}
-                min={20000}
-                max={200000}
-                step={1000}
-                format={(v) => formatINR(v, { compact: true })}
-                onChange={(v) => updateFireProfile({ annualExpenses: v * 12 })}
-              />
+        {/* One clear headline instead of a flat grid of similarly-weighted numbers. */}
+        <section className="bg-hero relative overflow-hidden rounded-3xl p-8 text-white">
+          <div aria-hidden className="pointer-events-none absolute -top-24 -right-16 size-80 rounded-full bg-white/10 blur-3xl" />
+          <div className="relative grid gap-8 xl:grid-cols-[1.2fr_1fr] xl:items-end">
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
+                <Flame className="size-3.5" /> {statusLabel}
+              </span>
+              <p className="mt-4 text-sm font-medium text-white/75">Your FIRE number</p>
+              <p className="mt-1 text-[52px] font-semibold leading-[60px] tracking-[-2px] tabular-nums">
+                {formatINR(projection.fireNumberToday, { compact: true })}
+              </p>
+              <p className="mt-1 text-sm text-white/75">
+                What you&apos;d need to retire today, at today&apos;s expenses and withdrawal rate.
+              </p>
+              <div className="mt-5 max-w-xl text-[15px] leading-6 text-white/90">
+                {projection.fireAge === null ? (
+                  <p>
+                    At this pace, you won&apos;t reach financial independence within the projection window — try increasing
+                    your monthly investment below, or lowering your planned retirement expenses.
+                  </p>
+                ) : onTrack ? (
+                  <p>
+                    You&apos;re on track — projected to reach financial independence at age{" "}
+                    <span className="font-semibold text-white">{projection.fireAge}</span>, in{" "}
+                    <span className="font-semibold text-white">{projection.yearsRemaining}</span> years
+                    {yearsGap ? (
+                      <>
+                        {" "}
+                        — <span className="font-semibold text-white">{yearsGap}</span> year{yearsGap === 1 ? "" : "s"} ahead of
+                        your target age of {fireProfile.targetAge}.
+                      </>
+                    ) : (
+                      "."
+                    )}
+                  </p>
+                ) : (
+                  <p>
+                    At this pace, you&apos;ll reach financial independence at age{" "}
+                    <span className="font-semibold text-white">{projection.fireAge}</span> — {yearsGap} year
+                    {yearsGap === 1 ? "" : "s"} later than your target age of {fireProfile.targetAge}. Increasing your
+                    monthly investment (below) is the fastest way to close that gap.
+                  </p>
+                )}
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-2xl bg-white/12 p-4 backdrop-blur">
+                <p className="text-xs font-medium text-white/75">Years to FI</p>
+                <p className="mt-1 text-[32px] font-semibold leading-none tracking-[-1px] tabular-nums">
+                  {projection.yearsRemaining ?? "—"}
+                </p>
+              </div>
+              <div className="rounded-2xl bg-white/12 p-4 backdrop-blur">
+                <p className="text-xs font-medium text-white/75">FI age</p>
+                <p className="mt-1 text-[32px] font-semibold leading-none tracking-[-1px] tabular-nums">{projection.fireAge ?? "—"}</p>
+                <p className="mt-1.5 text-xs text-white/70">Target {fireProfile.targetAge}</p>
+              </div>
             </div>
           </div>
+        </section>
 
-          <div className="border-t border-border/70 pt-6">
-            <p className="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">Other assumptions</p>
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
-              <AssumptionInput
-                label="Current age"
-                value={fireProfile.currentAge}
-                onChange={(v) => updateFireProfile({ currentAge: v })}
-              />
-              <AssumptionInput
-                label="Life expectancy"
-                value={fireProfile.lifeExpectancy}
-                onChange={(v) => updateFireProfile({ lifeExpectancy: v })}
-              />
-              <AssumptionInput
-                label="Inflation %"
-                value={fireProfile.inflation}
-                onChange={(v) => updateFireProfile({ inflation: v })}
-              />
-              <AssumptionInput
-                label="Income growth %"
-                value={fireProfile.incomeGrowth}
-                onChange={(v) => updateFireProfile({ incomeGrowth: v })}
-              />
-              <AssumptionInput
-                label="Withdrawal rate %"
-                value={fireProfile.withdrawalRate}
-                onChange={(v) => updateFireProfile({ withdrawalRate: v })}
-              />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+        {baselineProjection.fireAge && projection.fireAge && baselineProjection.fireAge !== projection.fireAge && (
+          <p className="flex items-start gap-2 rounded-2xl bg-brand-soft px-4 py-3 text-sm text-foreground">
+            <Sparkles className="mt-0.5 size-4 shrink-0 text-brand" />
+            <span>
+              Your changes move your estimated FIRE age from <span className="font-semibold">{baselineProjection.fireAge}</span> to{" "}
+              <span className="font-semibold">{projection.fireAge}</span> — roughly{" "}
+              <span className="font-semibold">
+                {Math.abs(baselineProjection.fireAge - projection.fireAge)} year
+                {Math.abs(baselineProjection.fireAge - projection.fireAge) === 1 ? "" : "s"}
+              </span>{" "}
+              {projection.fireAge < baselineProjection.fireAge ? "sooner" : "later"} than when you opened this page.
+            </span>
+          </p>
+        )}
 
-      {/* One clear headline instead of a flat grid of similarly-weighted numbers. */}
-      <Card className={cn("py-5", onTrack ? "border-positive/30 bg-positive/5" : "border-warning/30 bg-warning/5")}>
-        <CardContent className="flex flex-col gap-1 px-5 sm:px-6">
-          {projection.fireAge === null ? (
-            <p className="text-sm font-medium">
-              At this pace, you won&apos;t reach financial independence within the projection window — try increasing
-              your monthly investment above, or lowering your planned retirement expenses.
-            </p>
-          ) : onTrack ? (
-            <p className="text-sm font-medium">
-              You&apos;re on track — projected to reach financial independence at age{" "}
-              <span className="text-base font-semibold">{projection.fireAge}</span>, in{" "}
-              <span className="font-semibold">{projection.yearsRemaining}</span> years
-              {yearsGap ? (
-                <>
-                  {" "}
-                  — <span className="font-semibold">{yearsGap}</span> year{yearsGap === 1 ? "" : "s"} ahead of your
-                  target age of {fireProfile.targetAge}.
-                </>
-              ) : (
-                "."
-              )}
-            </p>
-          ) : (
-            <p className="text-sm font-medium">
-              At this pace, you&apos;ll reach financial independence at age{" "}
-              <span className="text-base font-semibold">{projection.fireAge}</span> — {yearsGap} year
-              {yearsGap === 1 ? "" : "s"} later than your target age of {fireProfile.targetAge}. Increasing your
-              monthly investment (below) is the fastest way to close that gap.
-            </p>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Supporting numbers, each captioned so it's clear what it means and
-          how it differs from the others — not just a bare label + figure. */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card className="gap-2 py-4">
-          <CardContent className="space-y-1 px-5">
-            <p className="text-xs font-medium text-muted-foreground">Your FIRE number</p>
-            <p className="text-2xl font-semibold tabular-nums tracking-tight">
-              {formatINR(projection.fireNumberToday, { compact: true })}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              What you&apos;d need to retire today, at today&apos;s expenses and withdrawal rate.
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="gap-2 py-4">
-          <CardContent className="space-y-2 px-5">
-            <p className="text-xs font-medium text-muted-foreground">Current investments</p>
-            <p className="text-2xl font-semibold tabular-nums tracking-tight">
-              {formatINR(investmentsTotal, { compact: true })}
-            </p>
-            <Progress value={projection.currentFirePercent} />
+        {/* Supporting numbers, each captioned so it's clear what it means and
+            how it differs from the others — not just a bare label + figure. */}
+        <StatStrip className="sm:grid-cols-3">
+          <div className="space-y-1.5">
+            <p className="text-[13px] font-medium text-muted-foreground">Current investments</p>
+            <p className="text-2xl font-semibold tracking-[-0.6px] tabular-nums">{formatINR(investmentsTotal, { compact: true })}</p>
+            <Progress value={projection.currentFirePercent} className="h-2" />
             <p className="text-xs text-muted-foreground">
               {formatPercent(projection.currentFirePercent, 1)} of your FIRE number, from investment accounts.
             </p>
-          </CardContent>
-        </Card>
-
-        <Card className="gap-2 py-4">
-          <CardContent className="space-y-1 px-5">
-            <p className="text-xs font-medium text-muted-foreground">Required monthly SIP</p>
-            <p className="text-2xl font-semibold tabular-nums tracking-tight">
+          </div>
+          <div className="space-y-1.5">
+            <p className="text-[13px] font-medium text-muted-foreground">Required monthly SIP</p>
+            <p className="text-2xl font-semibold tracking-[-0.6px] tabular-nums">
               {formatINR(projection.requiredMonthlyInvestment, { compact: true })}
             </p>
             <p className="text-xs text-muted-foreground">
-              To retire at exactly your target age of {fireProfile.targetAge} — a different question from &quot;at my
-              current pace&quot; above.
+              To retire at exactly your target age of {fireProfile.targetAge} — a different question from &quot;at my current
+              pace&quot; above.
             </p>
-          </CardContent>
-        </Card>
-      </div>
+          </div>
+          <div className="space-y-1.5">
+            <p className="text-[13px] font-medium text-muted-foreground">Investing now</p>
+            <p className="text-2xl font-semibold tracking-[-0.6px] tabular-nums">
+              {formatINR(fireProfile.monthlyInvestment, { compact: true })}
+              <span className="text-sm font-medium text-muted-foreground"> / mo</span>
+            </p>
+            <p className="text-xs text-muted-foreground">Your current monthly investment in this simulation.</p>
+          </div>
+        </StatStrip>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm font-medium">FIRE projection</CardTitle>
-          <CardDescription>
-            Your projected portfolio vs. the FIRE target — the target line rises with inflation each year, so it&apos;s
-            higher than &quot;Your FIRE number&quot; above (which is in today&apos;s rupees).
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <FireProjectionChart points={projection.points} fireAge={projection.fireAge} />
-        </CardContent>
-      </Card>
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
+          {/* Inputs — every number on this page is derived from these. */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base font-semibold">
+                <SlidersHorizontal className="size-4 text-brand" /> Your inputs
+              </CardTitle>
+              <CardDescription>Change anything below and every calculation on this page updates instantly.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="space-y-5">
+                <SimSlider
+                  label="Monthly investment"
+                  value={fireProfile.monthlyInvestment}
+                  min={20000}
+                  max={100000}
+                  step={1000}
+                  format={(v) => formatINR(v, { compact: true })}
+                  onChange={(v) => updateFireProfile({ monthlyInvestment: v })}
+                />
+                <SimSlider
+                  label="Expected annual return"
+                  value={fireProfile.expectedReturn}
+                  min={6}
+                  max={14}
+                  step={0.5}
+                  format={(v) => `${v}%`}
+                  onChange={(v) => updateFireProfile({ expectedReturn: v })}
+                />
+                <SimSlider
+                  label="Target retirement age"
+                  value={fireProfile.targetAge}
+                  min={35}
+                  max={60}
+                  step={1}
+                  format={(v) => String(v)}
+                  onChange={(v) => updateFireProfile({ targetAge: v })}
+                />
+                <SimSlider
+                  label="Monthly expenses (retirement)"
+                  value={monthlyExpenses}
+                  min={20000}
+                  max={200000}
+                  step={1000}
+                  format={(v) => formatINR(v, { compact: true })}
+                  onChange={(v) => updateFireProfile({ annualExpenses: v * 12 })}
+                />
+              </div>
 
-      {baselineProjection.fireAge && projection.fireAge && baselineProjection.fireAge !== projection.fireAge && (
-        <p className="rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-xs text-foreground">
-          Your changes above move your estimated FIRE age from{" "}
-          <span className="font-medium">{baselineProjection.fireAge}</span> to{" "}
-          <span className="font-medium">{projection.fireAge}</span> — roughly{" "}
-          <span className="font-medium">
-            {Math.abs(baselineProjection.fireAge - projection.fireAge)} year
-            {Math.abs(baselineProjection.fireAge - projection.fireAge) === 1 ? "" : "s"}
-          </span>{" "}
-          {projection.fireAge < baselineProjection.fireAge ? "sooner" : "later"} than when you opened this page.
-        </p>
-      )}
+              <div className="rounded-2xl bg-muted/60 p-4">
+                <p className="mb-3 text-xs font-semibold text-muted-foreground">Other assumptions</p>
+                <div className="grid grid-cols-2 gap-3 2xl:grid-cols-3">
+                  <AssumptionInput label="Current age" value={fireProfile.currentAge} onChange={(v) => updateFireProfile({ currentAge: v })} />
+                  <AssumptionInput
+                    label="Life expectancy"
+                    value={fireProfile.lifeExpectancy}
+                    onChange={(v) => updateFireProfile({ lifeExpectancy: v })}
+                  />
+                  <AssumptionInput label="Inflation %" value={fireProfile.inflation} onChange={(v) => updateFireProfile({ inflation: v })} />
+                  <AssumptionInput
+                    label="Income growth %"
+                    value={fireProfile.incomeGrowth}
+                    onChange={(v) => updateFireProfile({ incomeGrowth: v })}
+                  />
+                  <AssumptionInput
+                    label="Withdrawal rate %"
+                    value={fireProfile.withdrawalRate}
+                    onChange={(v) => updateFireProfile({ withdrawalRate: v })}
+                  />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
 
-      <FinancialHealthCard
-        result={health}
-        insight={`Your ${weakestLabel[health.weakestFactor]} is below your recommended target — that's the highest-leverage place to focus next.`}
-      />
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base font-semibold">FIRE projection</CardTitle>
+              <CardDescription>
+                Your projected portfolio vs. the FIRE target — the target line rises with inflation each year, so it&apos;s higher
+                than &quot;Your FIRE number&quot; above (which is in today&apos;s rupees).
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <FireProjectionChart points={projection.points} fireAge={projection.fireAge} height={380} />
+            </CardContent>
+          </Card>
+        </div>
+
+        <FinancialHealthCard
+          result={health}
+          insight={`Your ${weakestLabel[health.weakestFactor]} is below your recommended target — that's the highest-leverage place to focus next.`}
+        />
       </div>
     </>
   );
@@ -332,25 +383,33 @@ function SimSlider({
   onChange: (v: number) => void;
 }) {
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between text-sm">
-        <Label>{label}</Label>
-        <span className="font-medium tabular-nums">{format(value)}</span>
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <Label className="text-sm font-medium">{label}</Label>
+        <span className="rounded-full bg-muted px-3 py-1 text-sm font-semibold tabular-nums">{format(value)}</span>
       </div>
-      <Slider value={[value]} min={min} max={max} step={step} onValueChange={([v]) => onChange(v)} />
+      <Slider value={[value]} min={min} max={max} step={step} onValueChange={([v]) => onChange(v)} aria-label={label} />
+      <div className="flex justify-between text-[11px] text-muted-foreground tabular-nums">
+        <span>{format(min)}</span>
+        <span>{format(max)}</span>
+      </div>
     </div>
   );
 }
 
 function AssumptionInput({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+  const id = React.useId();
   return (
     <div className="space-y-1.5">
-      <Label className="text-xs text-muted-foreground">{label}</Label>
+      <Label htmlFor={id} className="text-xs text-muted-foreground">
+        {label}
+      </Label>
       <Input
+        id={id}
         type="number"
         value={value}
         onChange={(e) => onChange(Number(e.target.value) || 0)}
-        className="tabular-nums"
+        className="bg-card tabular-nums"
       />
     </div>
   );

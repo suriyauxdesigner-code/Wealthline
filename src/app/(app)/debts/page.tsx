@@ -1,7 +1,21 @@
 "use client";
 
 import * as React from "react";
-import { CreditCard, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  CalendarClock,
+  Car,
+  CreditCard,
+  GraduationCap,
+  Home,
+  MoreHorizontal,
+  Pencil,
+  Percent,
+  Plus,
+  Trash2,
+  User,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Reveal } from "cube-motion/react";
 
@@ -17,7 +31,18 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Progress } from "@/components/ui/progress";
 import { EmptyState } from "@/components/finance/empty-state";
-import { MetricCard } from "@/components/finance/metric-card";
+import { PageHeader } from "@/components/layout/page-header";
+import {
+  MobileCard,
+  MobileEmpty,
+  MobileIconBubble,
+  MobileIconButton,
+  MobilePage,
+  MobilePrimaryButton,
+  MobileProgress,
+  MobileSectionHeader,
+  MobileStat,
+} from "@/components/mobile/ui";
 import { useAppStore } from "@/lib/store";
 import { formatINR, formatPercent } from "@/lib/calculations";
 import type { Liability } from "@/lib/types";
@@ -29,6 +54,15 @@ const TYPE_LABEL: Record<string, string> = {
   home_loan: "Home loan",
   education_loan: "Education loan",
   other: "Other debt",
+};
+
+const TYPE_ICON: Record<string, LucideIcon> = {
+  credit_card: CreditCard,
+  personal_loan: User,
+  vehicle_loan: Car,
+  home_loan: Home,
+  education_loan: GraduationCap,
+  other: Wallet,
 };
 
 export default function DebtsPage() {
@@ -44,63 +78,77 @@ export default function DebtsPage() {
     totalOutstanding > 0
       ? liabilities.reduce((s, l) => s + l.interestRate * l.outstanding, 0) / totalOutstanding
       : 0;
+  const overallPaidPct = totalPrincipal > 0 ? Math.max(0, Math.min(100, ((totalPrincipal - totalOutstanding) / totalPrincipal) * 100)) : 0;
 
   return (
     <>
-      <div className="wl-mobile -mx-4 -mt-5 min-h-svh bg-wl-canvas px-6 pt-3 pb-6 lg:hidden">
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-[28px] font-semibold leading-9 tracking-[-1.12px] text-wl-ink">Debts</p>
-          <button
-            onClick={() => setMobileCreateOpen(true)}
-            className="flex size-11 items-center justify-center rounded-lg bg-wl-surface"
-          >
-            <Plus className="size-[22px] text-wl-ink" strokeWidth={1.75} />
-          </button>
-        </div>
-
+      <MobilePage
+        title="Debts"
+        subtitle={liabilities.length > 0 ? `${liabilities.length} ${liabilities.length === 1 ? "debt" : "debts"} tracked` : "Loans and credit cards"}
+        action={<MobileIconButton icon={Plus} variant="dark" label="Add debt" onClick={() => setMobileCreateOpen(true)} />}
+      >
         {liabilities.length === 0 ? (
-          <p className="mt-6 text-center text-[14px] font-medium text-wl-muted">
-            No debts yet — tap + to add a loan or credit card.
-          </p>
+          <MobileEmpty
+            icon={CreditCard}
+            title="No debts yet"
+            description="Add a loan or credit card to track what you owe and how fast you're paying it down."
+            action={
+              <MobilePrimaryButton onClick={() => setMobileCreateOpen(true)}>
+                <Plus className="size-4" /> Add a debt
+              </MobilePrimaryButton>
+            }
+          />
         ) : (
           <>
-            <p className="mt-3 text-[14px] font-semibold leading-5 tracking-[-0.56px] text-wl-muted">Total outstanding</p>
-            <p className="text-[48px] font-semibold leading-[56px] tracking-[-3.84px] text-wl-ink">{formatINR(totalOutstanding)}</p>
-            <p className="text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">
-              {formatINR(totalMonthlyPayment)} in monthly payments
-            </p>
+            <MobileCard>
+              <MobileStat
+                label="Total outstanding"
+                value={formatINR(totalOutstanding)}
+                caption={`${formatINR(totalMonthlyPayment)} in monthly payments`}
+              />
+              <MobileProgress value={overallPaidPct} tone="positive" className="mt-4" />
+              <div className="mt-3 flex items-center justify-between text-[12px] font-semibold text-wl-muted">
+                <span>{overallPaidPct.toFixed(0)}% paid off</span>
+                <span>{formatPercent(weightedRate, 1)} blended rate</span>
+              </div>
+            </MobileCard>
 
-            <div className="mt-6 flex items-center justify-between">
-              <p className="text-[20px] font-semibold leading-7 tracking-[-0.8px] text-wl-ink">Your liabilities</p>
-              <p className="text-[14px] font-semibold leading-5 tracking-[-0.56px] text-wl-muted">{liabilities.length} debts</p>
+            <div className="flex flex-col gap-3">
+              <MobileSectionHeader title="Your liabilities" />
+              <Reveal as="div" targets="children" className="flex flex-col gap-3">
+                {liabilities.map((l) => {
+                  const paidOffPct = l.principal > 0 ? Math.min(100, ((l.principal - l.outstanding) / l.principal) * 100) : 0;
+                  return (
+                    <MobileCard
+                      as="button"
+                      key={l.id}
+                      onClick={() => setMobileEditing(l)}
+                      aria-label={`Edit ${l.name}`}
+                      className="w-full p-4 transition-transform active:scale-[0.99]"
+                    >
+                      <div className="flex items-center gap-3">
+                        <MobileIconBubble icon={TYPE_ICON[l.type] ?? CreditCard} />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[15px] font-semibold">{l.name}</p>
+                          <p className="truncate text-[13px] font-medium text-wl-muted">
+                            {TYPE_LABEL[l.type] ?? l.type} · {formatINR(l.monthlyPayment)}/mo
+                          </p>
+                        </div>
+                        <p className="shrink-0 text-[15px] font-semibold tabular-nums">{formatINR(l.outstanding)}</p>
+                      </div>
+                      <MobileProgress value={paidOffPct} tone="positive" className="mt-3" />
+                      <div className="mt-2 flex items-center justify-between text-[12px] font-medium text-wl-muted">
+                        <span>{paidOffPct.toFixed(0)}% paid off</span>
+                        <span>{formatPercent(l.interestRate, 1)} interest</span>
+                      </div>
+                    </MobileCard>
+                  );
+                })}
+              </Reveal>
             </div>
-            <Reveal as="div" targets="children" className="mt-3 flex flex-col gap-3">
-              {liabilities.map((l) => {
-                const paidOffPct = l.principal > 0 ? Math.min(100, ((l.principal - l.outstanding) / l.principal) * 100) : 0;
-                return (
-                  <button
-                    key={l.id}
-                    onClick={() => setMobileEditing(l)}
-                    className="flex flex-col gap-3 rounded-lg bg-wl-surface p-4 text-left"
-                  >
-                    <div className="flex items-center justify-between text-[14px] font-semibold leading-5 tracking-[-0.56px] text-wl-ink">
-                      <span>{l.name}</span>
-                      <span>{formatINR(l.outstanding)}</span>
-                    </div>
-                    <p className="text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">
-                      {formatINR(l.monthlyPayment)} / month · {TYPE_LABEL[l.type] ?? l.type}
-                    </p>
-                    <div className="h-[3px] w-full rounded-lg bg-wl-disabled">
-                      <div className="h-full rounded-lg bg-wl-accent" style={{ width: `${paidOffPct}%` }} />
-                    </div>
-                    <p className="text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">{paidOffPct.toFixed(0)}% paid off</p>
-                  </button>
-                );
-              })}
-            </Reveal>
           </>
         )}
-      </div>
+      </MobilePage>
 
       {mobileCreateOpen && <MobileAddLiabilitySheet open={mobileCreateOpen} onOpenChange={setMobileCreateOpen} />}
       {mobileEditing && (
@@ -112,24 +160,42 @@ export default function DebtsPage() {
       )}
 
       <div className="hidden space-y-6 lg:block">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">Debts</h1>
-          <p className="text-sm text-muted-foreground">{liabilities.length} debts tracked</p>
-        </div>
-        <AddLiabilityDialog />
-      </div>
+        <PageHeader
+          title="Debts"
+          description={`${liabilities.length} ${liabilities.length === 1 ? "debt" : "debts"} tracked`}
+          actions={<AddLiabilityDialog />}
+        />
 
-      {liabilities.length > 0 && (
-        <Card className="py-5">
-          <CardContent className="grid grid-cols-2 gap-6 px-5 sm:grid-cols-4 sm:px-6">
-            <MetricCard label="Total debt" value={formatINR(totalOutstanding, { compact: true })} size="lg" />
-            <MetricCard label="Monthly payments" value={formatINR(totalMonthlyPayment, { compact: true })} size="lg" />
-            <MetricCard label="Blended interest rate" value={formatPercent(weightedRate, 1)} size="lg" />
-            <MetricCard label="Debts tracked" value={String(liabilities.length)} size="lg" />
-          </CardContent>
-        </Card>
-      )}
+        {liabilities.length > 0 && (
+          <section className="bg-hero relative overflow-hidden rounded-3xl p-8 text-white">
+            <div aria-hidden className="pointer-events-none absolute -top-24 -right-16 size-80 rounded-full bg-white/10 blur-3xl" />
+            <div className="relative grid gap-8 xl:grid-cols-[1.2fr_1fr] xl:items-end">
+              <div>
+                <p className="text-sm font-medium text-white/75">Total debt</p>
+                <p className="mt-1 text-[52px] font-semibold leading-[60px] tracking-[-2px] tabular-nums">{formatINR(totalOutstanding)}</p>
+                <p className="mt-2 text-sm text-white/75">
+                  {overallPaidPct.toFixed(0)}% of {formatINR(totalPrincipal, { compact: true })} borrowed is paid off
+                </p>
+                <div className="mt-4 h-2 w-full max-w-md overflow-hidden rounded-full bg-white/20">
+                  <div className="h-full rounded-full bg-white" style={{ width: `${overallPaidPct}%` }} />
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                {[
+                  { label: "Monthly payments", value: formatINR(totalMonthlyPayment, { compact: true }), icon: CalendarClock },
+                  { label: "Blended rate", value: formatPercent(weightedRate, 1), icon: Percent },
+                  { label: "Debts tracked", value: String(liabilities.length), icon: CreditCard },
+                ].map((m) => (
+                  <div key={m.label} className="rounded-2xl bg-white/12 p-4 backdrop-blur">
+                    <m.icon className="size-4 text-white/80" />
+                    <p className="mt-3 text-xs font-medium text-white/75">{m.label}</p>
+                    <p className="mt-0.5 text-xl font-semibold tabular-nums">{m.value}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
 
       {liabilities.length === 0 ? (
         <Card>
@@ -146,17 +212,23 @@ export default function DebtsPage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {liabilities.map((l) => {
             const paidOffPct = l.principal > 0 ? Math.min(100, ((l.principal - l.outstanding) / l.principal) * 100) : 0;
+            const TypeIcon = TYPE_ICON[l.type] ?? CreditCard;
             return (
-              <Card key={l.id} className="gap-3 py-4">
-                <CardContent className="space-y-3 px-5">
+              <Card key={l.id} className="gap-4 py-5">
+                <CardContent className="space-y-4 px-6">
                   <div className="flex items-start justify-between">
-                    <div>
-                      <p className="text-sm font-medium leading-tight">{l.name}</p>
-                      <p className="text-xs text-muted-foreground">{TYPE_LABEL[l.type] ?? l.type}</p>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted">
+                        <TypeIcon className="size-[18px]" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate text-[15px] font-semibold leading-tight">{l.name}</p>
+                        <p className="text-xs text-muted-foreground">{TYPE_LABEL[l.type] ?? l.type}</p>
+                      </div>
                     </div>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="size-7">
+                        <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" aria-label={`More actions for ${l.name}`}>
                           <MoreHorizontal className="size-4" />
                         </Button>
                       </DropdownMenuTrigger>
@@ -178,15 +250,15 @@ export default function DebtsPage() {
                   </div>
 
                   <div className="flex items-baseline justify-between">
-                    <span className="text-lg font-semibold tabular-nums">{formatINR(l.outstanding, { compact: true })}</span>
-                    <span className="text-xs text-muted-foreground">of {formatINR(l.principal, { compact: true })}</span>
+                    <span className="text-2xl font-semibold tracking-[-0.04em] tabular-nums">{formatINR(l.outstanding, { compact: true })}</span>
+                    <span className="text-sm text-muted-foreground">of {formatINR(l.principal, { compact: true })}</span>
                   </div>
-                  <Progress value={paidOffPct} />
-                  <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <Progress value={paidOffPct} className="h-2" indicatorClassName="bg-positive" />
+                  <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
                     <span>{paidOffPct.toFixed(0)}% paid off</span>
                     <span>{formatPercent(l.interestRate, 1)} interest</span>
                   </div>
-                  <div className="border-t border-border/70 pt-2 text-xs text-muted-foreground">
+                  <div className="border-t border-border/60 pt-3 text-xs text-muted-foreground">
                     Monthly payment: <span className="font-medium text-foreground">{formatINR(l.monthlyPayment, { compact: true })}</span>
                   </div>
                 </CardContent>
@@ -197,7 +269,7 @@ export default function DebtsPage() {
       )}
 
       {liabilities.length > 0 && (
-        <p className="text-xs text-muted-foreground">
+        <p className="rounded-2xl bg-muted px-5 py-4 text-xs leading-5 text-muted-foreground">
           Total original principal across all debts: {formatINR(totalPrincipal, { compact: true })}. Log a payment
           from <span className="font-medium text-foreground">Transactions → Add transaction</span> and pick this
           debt to reduce its balance automatically.

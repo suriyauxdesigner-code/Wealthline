@@ -4,132 +4,180 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --radius: 0.625rem;
+  --radius: 1rem;
 
-  /* Neutral surfaces */
-  --background: oklch(0.995 0 0);
-  --foreground: oklch(0.19 0.01 260);
+  /* Neutral surfaces — soft gray canvas, white cards (see reference UI:
+     white sheets floating on a light-gray page) */
+  --background: oklch(0.972 0.003 260);
+  --foreground: oklch(0.17 0.008 260);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.19 0.01 260);
+  --card-foreground: oklch(0.17 0.008 260);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.19 0.01 260);
+  --popover-foreground: oklch(0.17 0.008 260);
 
-  /* Brand blue */
-  --primary: oklch(0.53 0.19 262);
-  --primary-foreground: oklch(0.98 0.01 260);
+  /* Primary actions are ink-black pills; brand blue is reserved for hero
+     surfaces, focus rings, links and charts. */
+  --primary: oklch(0.17 0.008 260);
+  --primary-foreground: oklch(0.99 0 0);
+  --brand: oklch(0.56 0.21 264);
+  --brand-foreground: oklch(0.99 0 0);
+  --brand-soft: oklch(0.95 0.03 264);
 
-  --secondary: oklch(0.96 0.006 260);
-  --secondary-foreground: oklch(0.28 0.02 260);
+  --secondary: oklch(0.955 0.003 260);
+  --secondary-foreground: oklch(0.22 0.01 260);
 
-  --muted: oklch(0.965 0.004 260);
-  --muted-foreground: oklch(0.5 0.015 260);
+  --muted: oklch(0.955 0.003 260);
+  --muted-foreground: oklch(0.52 0.012 260);
 
-  --accent: oklch(0.955 0.02 262);
-  --accent-foreground: oklch(0.3 0.05 262);
+  --accent: oklch(0.95 0.004 260);
+  --accent-foreground: oklch(0.2 0.01 260);
 
-  --destructive: oklch(0.58 0.22 27);
+  --destructive: oklch(0.58 0.21 27);
   --destructive-foreground: oklch(0.98 0.01 27);
 
-  --border: oklch(0.91 0.004 260);
+  --border: oklch(0.925 0.003 260);
   --input: oklch(0.91 0.004 260);
-  --ring: oklch(0.53 0.19 262 / 0.4);
+  --ring: oklch(0.56 0.21 264 / 0.35);
 
   /* Semantic financial colors */
-  --positive: oklch(0.56 0.14 152);
+  --positive: oklch(0.6 0.15 152);
   --positive-foreground: oklch(0.98 0.02 152);
-  --negative: oklch(0.58 0.22 27);
+  --negative: oklch(0.58 0.21 27);
   --negative-foreground: oklch(0.98 0.01 27);
-  --warning: oklch(0.72 0.15 75);
+  --warning: oklch(0.74 0.15 70);
   --warning-foreground: oklch(0.2 0.03 75);
 
   /* Chart ramps (fixed categorical order) */
-  --chart-1: oklch(0.53 0.19 262); /* blue */
-  --chart-2: oklch(0.62 0.13 200); /* teal */
-  --chart-3: oklch(0.72 0.15 75);  /* amber */
-  --chart-4: oklch(0.56 0.14 152); /* green */
-  --chart-5: oklch(0.55 0.18 320); /* violet */
-  --chart-6: oklch(0.6 0.02 260);  /* gray */
-  --chart-7: oklch(0.7 0.12 230);  /* light blue */
-  --chart-8: oklch(0.62 0.14 40);  /* terracotta */
-  --chart-9: oklch(0.75 0.01 260); /* light gray */
+  --chart-1: oklch(0.56 0.21 264); /* blue */
+  --chart-2: oklch(0.7 0.13 200);  /* teal */
+  --chart-3: oklch(0.78 0.14 70);  /* amber */
+  --chart-4: oklch(0.65 0.15 152); /* green */
+  --chart-5: oklch(0.62 0.17 300); /* violet */
+  --chart-6: oklch(0.72 0.13 40);  /* peach */
+  --chart-7: oklch(0.74 0.1 235);  /* light blue */
+  --chart-8: oklch(0.6 0.02 260);  /* gray */
+  --chart-9: oklch(0.8 0.01 260);  /* light gray */
 
-  --sidebar: oklch(0.985 0.003 260);
-  --sidebar-foreground: oklch(0.28 0.02 260);
-  --sidebar-primary: oklch(0.53 0.19 262);
-  --sidebar-primary-foreground: oklch(0.98 0.01 260);
-  --sidebar-accent: oklch(0.95 0.01 262);
-  --sidebar-accent-foreground: oklch(0.28 0.02 260);
-  --sidebar-border: oklch(0.91 0.004 260);
+  --sidebar: oklch(1 0 0);
+  --sidebar-foreground: oklch(0.3 0.01 260);
+  --sidebar-primary: oklch(0.17 0.008 260);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: oklch(0.17 0.008 260);
+  --sidebar-accent-foreground: oklch(0.99 0 0);
+  --sidebar-border: oklch(0.93 0.003 260);
+
+  --shadow-soft: 0 1px 2px rgb(16 18 24 / 0.04), 0 8px 24px -12px rgb(16 18 24 / 0.08);
+  --hero-gradient: linear-gradient(160deg, #1f4fe6 0%, #3c74ff 55%, #7aa4ff 100%);
+  --aurora-gradient: radial-gradient(120% 90% at 0% 0%, #f9c9a5 0%, transparent 55%),
+    radial-gradient(110% 90% at 100% 0%, #cfc8f6 0%, transparent 60%),
+    linear-gradient(180deg, #f3eef8 0%, transparent 100%);
 }
 
 .dark {
-  --background: oklch(0.16 0.006 260);
-  --foreground: oklch(0.94 0.004 260);
-  --card: oklch(0.19 0.007 260);
-  --card-foreground: oklch(0.94 0.004 260);
-  --popover: oklch(0.2 0.007 260);
-  --popover-foreground: oklch(0.94 0.004 260);
+  --background: oklch(0.145 0.005 260);
+  --foreground: oklch(0.95 0.003 260);
+  --card: oklch(0.195 0.006 260);
+  --card-foreground: oklch(0.95 0.003 260);
+  --popover: oklch(0.21 0.006 260);
+  --popover-foreground: oklch(0.95 0.003 260);
 
-  --primary: oklch(0.68 0.16 260);
-  --primary-foreground: oklch(0.16 0.02 260);
+  --primary: oklch(0.96 0.003 260);
+  --primary-foreground: oklch(0.17 0.008 260);
+  --brand: oklch(0.68 0.17 264);
+  --brand-foreground: oklch(0.99 0 0);
+  --brand-soft: oklch(0.27 0.05 264);
 
-  --secondary: oklch(0.25 0.008 260);
-  --secondary-foreground: oklch(0.9 0.004 260);
+  --secondary: oklch(0.25 0.006 260);
+  --secondary-foreground: oklch(0.92 0.003 260);
 
-  --muted: oklch(0.24 0.007 260);
-  --muted-foreground: oklch(0.63 0.015 260);
+  --muted: oklch(0.24 0.006 260);
+  --muted-foreground: oklch(0.66 0.012 260);
 
-  --accent: oklch(0.27 0.03 262);
-  --accent-foreground: oklch(0.88 0.03 262);
+  --accent: oklch(0.26 0.006 260);
+  --accent-foreground: oklch(0.94 0.003 260);
 
   --destructive: oklch(0.64 0.2 24);
   --destructive-foreground: oklch(0.98 0.01 27);
 
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.68 0.16 260 / 0.5);
+  --border: oklch(1 0 0 / 8%);
+  --input: oklch(1 0 0 / 12%);
+  --ring: oklch(0.68 0.17 264 / 0.5);
 
-  --positive: oklch(0.68 0.15 152);
+  --positive: oklch(0.7 0.15 152);
   --positive-foreground: oklch(0.16 0.02 152);
-  --negative: oklch(0.66 0.19 24);
+  --negative: oklch(0.67 0.19 24);
   --negative-foreground: oklch(0.98 0.01 27);
-  --warning: oklch(0.77 0.14 80);
+  --warning: oklch(0.78 0.14 80);
   --warning-foreground: oklch(0.2 0.03 75);
 
-  --chart-1: oklch(0.68 0.16 260);
-  --chart-2: oklch(0.7 0.11 200);
-  --chart-3: oklch(0.77 0.14 80);
-  --chart-4: oklch(0.68 0.15 152);
-  --chart-5: oklch(0.68 0.16 320);
-  --chart-6: oklch(0.65 0.015 260);
-  --chart-7: oklch(0.72 0.1 230);
-  --chart-8: oklch(0.7 0.13 40);
-  --chart-9: oklch(0.5 0.01 260);
+  --chart-1: oklch(0.68 0.17 264);
+  --chart-2: oklch(0.72 0.11 200);
+  --chart-3: oklch(0.8 0.13 75);
+  --chart-4: oklch(0.7 0.15 152);
+  --chart-5: oklch(0.7 0.15 300);
+  --chart-6: oklch(0.75 0.12 40);
+  --chart-7: oklch(0.75 0.1 235);
+  --chart-8: oklch(0.62 0.015 260);
+  --chart-9: oklch(0.45 0.01 260);
 
-  --sidebar: oklch(0.18 0.007 260);
-  --sidebar-foreground: oklch(0.88 0.004 260);
-  --sidebar-primary: oklch(0.68 0.16 260);
-  --sidebar-primary-foreground: oklch(0.16 0.02 260);
-  --sidebar-accent: oklch(0.26 0.02 262);
-  --sidebar-accent-foreground: oklch(0.9 0.02 262);
-  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar: oklch(0.175 0.006 260);
+  --sidebar-foreground: oklch(0.85 0.003 260);
+  --sidebar-primary: oklch(0.96 0.003 260);
+  --sidebar-primary-foreground: oklch(0.17 0.008 260);
+  --sidebar-accent: oklch(0.96 0.003 260);
+  --sidebar-accent-foreground: oklch(0.17 0.008 260);
+  --sidebar-border: oklch(1 0 0 / 8%);
+
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.5);
+  --hero-gradient: linear-gradient(160deg, #1a3fb8 0%, #2c5ee0 55%, #4f7fe8 100%);
+  --aurora-gradient: radial-gradient(120% 90% at 0% 0%, rgb(249 160 110 / 0.18) 0%, transparent 55%),
+    radial-gradient(110% 90% at 100% 0%, rgb(160 145 240 / 0.2) 0%, transparent 60%);
 }
 
-/* Mobile redesign (Figma "wealthline 2.0") — scoped to .wl-mobile so it
-   never touches the desktop palette/typography above. Light-only by
-   design: the redesign has no dark-mode frames, so mobile does not offer
-   the theme toggle (see Topbar / ModeToggle, hidden below lg). */
+/* Mobile UI — scoped to .wl-mobile. Light-only by design (mobile does not
+   offer the theme toggle). Language: light-gray canvas, white rounded
+   cards, ink-black pill CTAs, blue gradient hero, peach/lavender aurora
+   wash on secondary screens, floating pill tab bar. */
 .wl-mobile {
-  --wl-canvas: #f7f7f7;
+  --wl-canvas: #f2f3f5;
   --wl-surface: #ffffff;
-  --wl-accent: #e87500;
-  --wl-accent-text: #a74e00;
-  --wl-disabled: #dcdcdd;
-  --wl-ink: #191919;
-  --wl-muted: #69696f;
-  --wl-border: #e7e7e8;
-  --wl-error: #b13a36;
-  font-family: var(--font-manrope-mobile), sans-serif;
+  --wl-accent: #111214;
+  --wl-accent-text: #2456e8;
+  --wl-brand: #2f6bff;
+  --wl-brand-soft: #eaf0ff;
+  --wl-chip: #f0f1f4;
+  --wl-disabled: #e3e4e8;
+  --wl-ink: #111214;
+  --wl-muted: #6e717a;
+  --wl-border: #ecedf0;
+  --wl-error: #d93a35;
+  --wl-positive: #12a150;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-feature-settings: "cv11", "ss01", "tnum";
+}
+
+.wl-hero {
+  background: #2f6bff linear-gradient(160deg, #1f4fe6 0%, #3c74ff 55%, #7aa4ff 100%);
+}
+.wl-aurora {
+  background: radial-gradient(120% 80% at 0% 0%, #fbd3b4 0%, transparent 55%),
+    radial-gradient(110% 80% at 100% 0%, #d6cff8 0%, transparent 60%),
+    linear-gradient(180deg, #f4eff8 0%, #f2f3f5 100%);
+}
+.shadow-soft {
+  box-shadow: var(--shadow-soft, 0 1px 2px rgb(16 18 24 / 0.04), 0 8px 24px -12px rgb(16 18 24 / 0.08));
+}
+.bg-hero {
+  background: var(--hero-gradient);
+}
+.bg-aurora {
+  background: var(--aurora-gradient);
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 @theme inline {
@@ -142,6 +190,13 @@
   --color-wl-muted: var(--wl-muted);
   --color-wl-border: var(--wl-border);
   --color-wl-error: var(--wl-error);
+  --color-wl-brand: var(--wl-brand);
+  --color-wl-brand-soft: var(--wl-brand-soft);
+  --color-wl-chip: var(--wl-chip);
+  --color-wl-positive: var(--wl-positive);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-soft: var(--brand-soft);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -192,6 +247,8 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
 
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);

@@ -37,9 +37,9 @@ export function UserMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button className="mt-1 flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm hover:bg-sidebar-accent/60">
-          <Avatar className="size-6">
-            <AvatarFallback className="bg-primary/15 text-primary text-[11px]">{initials}</AvatarFallback>
+        <button className="mt-1 flex w-full items-center gap-3 rounded-full px-2 py-2 text-sm hover:bg-muted">
+          <Avatar className="size-8">
+            <AvatarFallback className="bg-hero text-white text-xs font-semibold">{initials}</AvatarFallback>
           </Avatar>
           <span className="flex-1 truncate text-left font-medium">{displayName}</span>
           <ChevronsUpDown className="size-3.5 text-muted-foreground" />

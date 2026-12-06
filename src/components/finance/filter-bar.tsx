@@ -27,34 +27,34 @@ export function FilterBar({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <div className="relative w-full max-w-xs sm:w-64">
-        <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+      <div className="relative w-full sm:w-72">
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder={searchPlaceholder}
-          className="pl-8"
+          className="h-10 rounded-full pl-10 shadow-soft"
         />
       </div>
 
       <Popover>
         <PopoverTrigger asChild>
-          <Button variant="outline" size="sm">
+          <Button variant="outline" className="h-10 shadow-soft data-[state=open]:bg-primary data-[state=open]:text-primary-foreground">
             <ListFilter /> Filters
             {activeCount > 0 && (
-              <Badge className="ml-1 px-1.5 py-0" variant="default">
+              <Badge className="ml-0.5 min-w-5 border-transparent bg-brand px-1.5 py-0 text-brand-foreground" variant="default">
                 {activeCount}
               </Badge>
             )}
           </Button>
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-80 space-y-3">
+        <PopoverContent align="start" className="w-80 space-y-3 rounded-2xl p-4">
           {filters}
         </PopoverContent>
       </Popover>
 
       {activeCount > 0 && (
-        <Button variant="ghost" size="sm" onClick={onClearAll} className="text-muted-foreground">
+        <Button variant="ghost" onClick={onClearAll} className="h-10 text-muted-foreground">
           <X /> Clear filters
         </Button>
       )}

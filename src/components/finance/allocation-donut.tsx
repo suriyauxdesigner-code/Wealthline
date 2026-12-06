@@ -36,7 +36,7 @@ export function AllocationDonut({
               innerRadius="70%"
               outerRadius="100%"
               paddingAngle={2}
-              stroke="var(--background)"
+              stroke="var(--card)"
               strokeWidth={2}
               isAnimationActive={false}
             >
@@ -49,18 +49,18 @@ export function AllocationDonut({
         </ResponsiveContainer>
         {centerLabel && (
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-            <span className="text-lg font-semibold tabular-nums">{centerValue}</span>
+            <span className="text-xl font-semibold tracking-[-0.04em] tabular-nums">{centerValue}</span>
             <span className="text-xs text-muted-foreground">{centerLabel}</span>
           </div>
         )}
       </div>
 
-      <ul className="w-full space-y-2">
+      <ul className="w-full space-y-2.5">
         {data.map((d) => (
           <li key={d.name} className="flex items-center gap-2 text-sm">
-            <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: d.color }} />
+            <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: d.color }} />
             <span className="flex-1 truncate text-muted-foreground">{d.name}</span>
-            <span className="font-medium tabular-nums">{formatPercent(total > 0 ? (d.value / total) * 100 : 0, 0)}</span>
+            <span className="font-semibold tabular-nums">{formatPercent(total > 0 ? (d.value / total) * 100 : 0, 0)}</span>
             <span className="w-24 text-right text-xs text-muted-foreground tabular-nums">
               {formatINR(d.value, { compact: true })}
             </span>

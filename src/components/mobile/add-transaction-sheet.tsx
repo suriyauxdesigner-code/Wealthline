@@ -250,7 +250,7 @@ export function MobileAddTransactionSheet({
                 type="button"
                 disabled={scanning}
                 onClick={() => receiptInputRef.current?.click()}
-                className="flex h-11 items-center justify-center gap-2 rounded-lg border border-wl-border text-[14px] font-semibold text-wl-ink disabled:opacity-60"
+                className="flex h-12 items-center justify-center gap-2 rounded-full border border-wl-border text-[14px] font-semibold text-wl-ink disabled:opacity-60"
               >
                 <ScanLine className="size-[18px]" strokeWidth={1.75} />
                 {scanning ? "Scanning screenshot…" : "Upload payment screenshot"}
@@ -364,7 +364,7 @@ export function MobileAddTransactionSheet({
             type="button"
             disabled={submitting}
             onClick={handleSubmit}
-            className="flex h-[52px] items-center justify-center rounded-lg bg-wl-accent text-[15px] font-semibold tracking-[-0.6px] text-white disabled:opacity-60"
+            className="flex h-14 items-center justify-center rounded-full bg-wl-accent text-[15px] font-semibold text-white transition-transform active:scale-[0.98] disabled:bg-wl-disabled disabled:text-wl-muted"
           >
             <Morph active={submitting} off={isEdit ? "Save changes" : SAVE_LABEL[type]} on="Saving…" />
           </button>

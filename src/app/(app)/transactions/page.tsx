@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ChevronDown, Download, MoreHorizontal, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { ArrowLeftRight, Download, MoreHorizontal, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { Reveal } from "cube-motion/react";
 
 import { AddTransactionDialog } from "@/components/add-transaction-dialog";
@@ -19,6 +19,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Table,
   TableBody,
@@ -31,12 +32,21 @@ import { EmptyState } from "@/components/finance/empty-state";
 import { FilterBar } from "@/components/finance/filter-bar";
 import { resolveIcon } from "@/components/finance/icon-map";
 import { MerchantIcon } from "@/components/finance/merchant-icon";
+import { PageHeader } from "@/components/layout/page-header";
+import {
+  MobileCard,
+  MobileChips,
+  MobileEmpty,
+  MobileIconBubble,
+  MobileIconButton,
+  MobilePage,
+  MobilePrimaryButton,
+} from "@/components/mobile/ui";
 import { useAppStore } from "@/lib/store";
 import { formatINR } from "@/lib/calculations";
 import { isInRange, resolvePeriod } from "@/lib/selectors";
 import { cn } from "@/lib/utils";
 import type { Category, Transaction, TransactionType } from "@/lib/types";
-import { ArrowLeftRight } from "lucide-react";
 import { toast } from "sonner";
 
 const TYPE_BADGE: Record<TransactionType, "default" | "positive" | "secondary"> = {
@@ -161,115 +171,151 @@ export default function TransactionsPage() {
     setSelected(new Set());
   }
 
+  const hasMobileQuery = !!search || type !== "all";
+  // Period totals for the summary card — ignore search/type so the card
+  // always reads as "this period", not "this filtered view".
+  const mobilePeriodTxns = mobileShowAllTime
+    ? transactions
+    : transactions.filter((t) => isInRange(t, thisMonth.start, thisMonth.end));
+  const mobileIn = mobilePeriodTxns.filter((t) => t.type === "income").reduce((s, t) => s + t.amount, 0);
+  const mobileOut = mobilePeriodTxns.filter((t) => t.type === "expense").reduce((s, t) => s + t.amount, 0);
+  const monthLabel = thisMonth.start.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+
   return (
     <>
-      <div className="wl-mobile -mx-4 -mt-5 min-h-svh bg-wl-canvas px-6 pt-3 pb-6 lg:hidden">
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-[28px] font-semibold leading-9 tracking-[-1.12px] text-wl-ink">Activity</p>
-          <button
-            onClick={() => setMobileCreateOpen(true)}
-            className="flex size-11 items-center justify-center rounded-lg bg-wl-surface"
-          >
-            <Plus className="size-[22px] text-wl-ink" strokeWidth={1.75} />
-          </button>
-        </div>
+      <MobilePage
+        title="Activity"
+        subtitle={`${mobileFiltered.length} transaction${mobileFiltered.length === 1 ? "" : "s"} · ${mobileShowAllTime ? "All time" : monthLabel}`}
+        action={<MobileIconButton icon={Plus} variant="dark" label="Add transaction" onClick={() => setMobileCreateOpen(true)} />}
+      >
+        <MobileChips
+          options={[
+            { value: "month", label: monthLabel },
+            { value: "all", label: "All time" },
+          ]}
+          value={mobileShowAllTime ? "all" : "month"}
+          onChange={(v) => setMobileShowAllTime(v === "all")}
+        />
 
-        <button
-          onClick={() => setMobileShowAllTime((v) => !v)}
-          className="mt-3 flex h-16 w-full items-center justify-between text-left"
-        >
+        <MobileCard className="grid grid-cols-2 gap-4">
           <div>
-            <p className="text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">Period</p>
-            <p className="text-[16px] font-semibold leading-6 tracking-[-0.32px] text-wl-ink">
-              {mobileShowAllTime ? "All time" : thisMonth.start.toLocaleDateString("en-IN", { month: "long", year: "numeric" })}
-            </p>
+            <p className="text-[13px] font-medium text-wl-muted">Money in</p>
+            <p className="mt-0.5 text-[22px] font-semibold tracking-[-0.6px] text-wl-positive tabular-nums">{formatINR(mobileIn)}</p>
           </div>
-          <ChevronDown className="size-[18px] text-wl-muted" />
-        </button>
+          <div>
+            <p className="text-[13px] font-medium text-wl-muted">Money out</p>
+            <p className="mt-0.5 text-[22px] font-semibold tracking-[-0.6px] text-wl-ink tabular-nums">{formatINR(mobileOut)}</p>
+          </div>
+        </MobileCard>
 
-        <div className="mt-3 flex gap-1 rounded-xl bg-wl-surface p-1">
-          {(["all", "expense", "income"] as const).map((t) => (
-            <button
-              key={t}
-              onClick={() => setType(t)}
-              className={cn(
-                "flex-1 rounded-lg py-3 text-[14px] font-semibold capitalize leading-5 tracking-[-0.56px]",
-                type === t ? "bg-wl-disabled text-wl-ink" : "text-wl-muted"
-              )}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
+        <MobileChips
+          variant="segmented"
+          options={[
+            { value: "all", label: "All" },
+            { value: "expense", label: "Expenses" },
+            { value: "income", label: "Income" },
+          ]}
+          value={type === "expense" || type === "income" ? type : "all"}
+          onChange={setType}
+        />
 
-        <div className="mt-3 flex h-12 items-center gap-3 rounded-lg bg-wl-surface pl-4">
-          <Search className="size-5 text-wl-muted" strokeWidth={1.75} />
+        <label className="shadow-soft flex h-12 items-center gap-3 rounded-full bg-wl-surface pl-4">
+          <Search className="size-5 text-wl-muted" strokeWidth={1.8} />
+          <span className="sr-only">Search transactions</span>
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search transactions"
-            className="h-full flex-1 bg-transparent pr-4 text-[14px] font-semibold leading-5 tracking-[-0.56px] text-wl-ink placeholder:text-wl-muted focus:outline-none"
+            className="h-full flex-1 bg-transparent pr-4 text-[14px] font-medium text-wl-ink placeholder:text-wl-muted focus:outline-none"
           />
-        </div>
+        </label>
 
         {mobileGroups.length === 0 ? (
-          <p className="mt-6 text-center text-[14px] font-medium text-wl-muted">No transactions found.</p>
+          <MobileEmpty
+            icon={ArrowLeftRight}
+            title={hasMobileQuery ? "No matches" : "No transactions yet"}
+            description={
+              hasMobileQuery
+                ? "Try a different search or filter."
+                : mobileShowAllTime
+                  ? "Record your first income or expense to see it here."
+                  : "Nothing recorded this month yet."
+            }
+            action={
+              <MobilePrimaryButton onClick={() => setMobileCreateOpen(true)}>
+                <Plus className="size-4" /> Add transaction
+              </MobilePrimaryButton>
+            }
+          />
         ) : (
-          <Reveal as="div" targets="children">
-          {mobileGroups.map((group) => (
-            <div key={group.label} className="mt-3">
-              <p className="text-[14px] font-semibold leading-5 tracking-[-0.56px] text-wl-muted">{group.label}</p>
-              <div className="mt-1 divide-y divide-wl-border">
-                {group.items.map((t) => {
-                  const category = getCategory(t.categoryId);
-                  const account = getAccount(t.accountId);
-                  const isPositive = t.type === "income";
-                  const sign = isPositive ? "+" : t.type === "expense" ? "−" : "";
-                  return (
-                    <div key={t.id} className="flex h-[72px] items-center gap-3">
-                      <MerchantIcon merchant={t.merchant} categoryIcon={category.icon} className="size-6 shrink-0 text-wl-ink" strokeWidth={1.75} />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-[16px] font-semibold leading-6 tracking-[-0.32px] text-wl-ink">{t.merchant}</p>
-                        <p className="truncate text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">
-                          {category.name} · {account?.name ?? "—"}
-                        </p>
-                      </div>
-                      <p className="shrink-0 text-[16px] font-semibold leading-6 tracking-[-0.32px] text-wl-ink">
-                        {sign}
-                        {formatINR(t.amount)}
-                      </p>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <button className="shrink-0 p-1 text-wl-muted">
-                            <MoreHorizontal className="size-[18px]" />
-                          </button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          {t.type !== "investment" && (
-                            <DropdownMenuItem onClick={() => setMobileEditing(t)}>
-                              <Pencil /> Edit
-                            </DropdownMenuItem>
-                          )}
-                          <DropdownMenuItem
-                            variant="destructive"
-                            onClick={() => {
-                              deleteTransaction(t.id);
-                              toast.success("Transaction deleted");
-                            }}
+          <Reveal as="div" targets="children" className="flex flex-col gap-4">
+            {mobileGroups.map((group) => (
+              <section key={group.label} className="flex flex-col gap-2">
+                <h2 className="px-1 text-[13px] font-semibold text-wl-muted">{group.label}</h2>
+                <MobileCard className="px-4 py-1">
+                  <div className="divide-y divide-wl-border">
+                    {group.items.map((t) => {
+                      const category = getCategory(t.categoryId);
+                      const account = getAccount(t.accountId);
+                      const isPositive = t.type === "income";
+                      const sign = isPositive ? "+" : t.type === "expense" ? "−" : "";
+                      return (
+                        <div key={t.id} className="flex h-[68px] items-center gap-3">
+                          <MobileIconBubble className="overflow-hidden">
+                            <MerchantIcon merchant={t.merchant} categoryIcon={category.icon} className="size-5 text-wl-ink" strokeWidth={1.8} />
+                          </MobileIconBubble>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-[15px] font-semibold leading-5 tracking-[-0.2px] text-wl-ink">{t.merchant}</p>
+                            <p className="mt-0.5 truncate text-[12px] font-medium leading-4 text-wl-muted">
+                              {category.name} · {account?.name ?? "—"}
+                            </p>
+                          </div>
+                          <p
+                            className={cn(
+                              "shrink-0 text-[15px] font-semibold leading-5 tabular-nums",
+                              isPositive ? "text-wl-positive" : "text-wl-ink"
+                            )}
                           >
-                            <Trash2 /> Delete
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
+                            {sign}
+                            {formatINR(t.amount)}
+                          </p>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <button
+                                type="button"
+                                className="-mr-2 flex size-11 shrink-0 items-center justify-center rounded-full text-wl-muted active:bg-wl-chip"
+                              >
+                                <MoreHorizontal className="size-[18px]" />
+                                <span className="sr-only">Actions for {t.merchant}</span>
+                              </button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              {t.type !== "investment" && (
+                                <DropdownMenuItem onClick={() => setMobileEditing(t)}>
+                                  <Pencil /> Edit
+                                </DropdownMenuItem>
+                              )}
+                              <DropdownMenuItem
+                                variant="destructive"
+                                onClick={() => {
+                                  deleteTransaction(t.id);
+                                  toast.success("Transaction deleted");
+                                }}
+                              >
+                                <Trash2 /> Delete
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </MobileCard>
+              </section>
+            ))}
           </Reveal>
         )}
-      </div>
+      </MobilePage>
 
       {mobileCreateOpen && (
         <MobileAddTransactionSheet open={mobileCreateOpen} onOpenChange={setMobileCreateOpen} defaultType="expense" />
@@ -282,251 +328,244 @@ export default function TransactionsPage() {
         />
       )}
 
-      <div className="hidden space-y-5 lg:block">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">Transactions</h1>
-          <p className="text-sm text-muted-foreground">{filtered.length} transactions</p>
-        </div>
-        <AddTransactionDialog />
-      </div>
-
-      <FilterBar
-        search={search}
-        onSearchChange={setSearch}
-        activeCount={activeCount}
-        onClearAll={() => {
-          setType("all");
-          setCategoryId("all");
-          setAccountId("all");
-          setMinAmount("");
-          setMaxAmount("");
-        }}
-        right={
-          <Button variant="outline" size="sm" onClick={() => exportCsv(filtered)}>
-            <Download /> Export
-          </Button>
-        }
-        filters={
-          <>
-            <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">Type</Label>
-              <Select value={type} onValueChange={setType}>
-                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All types</SelectItem>
-                  <SelectItem value="expense">Expense</SelectItem>
-                  <SelectItem value="income">Income</SelectItem>
-                  <SelectItem value="transfer">Transfer</SelectItem>
-                  <SelectItem value="investment">Investment</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">Category</Label>
-              <Select value={categoryId} onValueChange={setCategoryId}>
-                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All categories</SelectItem>
-                  {categories.map((c) => (
-                    <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">Account</Label>
-              <Select value={accountId} onValueChange={setAccountId}>
-                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All accounts</SelectItem>
-                  {accounts.map((a) => (
-                    <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">Min amount</Label>
-                <Input value={minAmount} onChange={(e) => setMinAmount(e.target.value.replace(/[^0-9]/g, ""))} placeholder="0" />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">Max amount</Label>
-                <Input value={maxAmount} onChange={(e) => setMaxAmount(e.target.value.replace(/[^0-9]/g, ""))} placeholder="Any" />
-              </div>
-            </div>
-          </>
-        }
-      />
-
-      {selected.size > 0 && (
-        <div className="flex items-center gap-3 rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-sm">
-          <span className="font-medium">{selected.size} selected</span>
-          <Button variant="ghost" size="sm" onClick={() => exportCsv(filtered.filter((t) => selected.has(t.id)))}>
-            <Download /> Export selected
-          </Button>
-          <Button variant="ghost" size="sm" className="text-negative" onClick={handleBulkDelete}>
-            <Trash2 /> Delete
-          </Button>
-          <Button variant="ghost" size="sm" className="ml-auto" onClick={() => setSelected(new Set())}>
-            Clear
-          </Button>
-        </div>
-      )}
-
-      <Card className="py-0">
-        <CardContent className="px-0">
-          {pageItems.length === 0 ? (
-            <EmptyState icon={ArrowLeftRight} title="No transactions found" description="Try adjusting your filters or add a new transaction." />
-          ) : (
+      <div className="hidden space-y-6 lg:block">
+        <PageHeader
+          title="Transactions"
+          description={`${filtered.length} transaction${filtered.length === 1 ? "" : "s"}${activeCount > 0 || search ? " match your filters" : ""}`}
+          actions={
             <>
-            {/* Mobile: compact row list — a 6-column table doesn't fit small screens */}
-            <div className="divide-y divide-border/70 md:hidden">
-              {pageItems.map((t) => {
-                const category = getCategory(t.categoryId);
-                const account = getAccount(t.accountId);
-                const isPositive = t.type === "income";
-                const sign = isPositive ? "+" : t.type === "expense" ? "-" : "";
-                return (
-                  <div key={t.id} className="flex items-center gap-3 px-4 py-3">
-                    <Checkbox checked={selected.has(t.id)} onCheckedChange={() => toggleSelect(t.id)} />
-                    <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted">
-                      <MerchantIcon merchant={t.merchant} categoryIcon={category.icon} className="size-3.5 text-muted-foreground" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{t.merchant}</p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {category.name} · {account?.name ?? "—"}
-                      </p>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <p className={`text-sm font-medium tabular-nums ${isPositive ? "text-positive" : ""}`}>
-                        {sign}
-                        {formatINR(t.amount)}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {new Date(t.date).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
-                      </p>
-                    </div>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="size-7 shrink-0">
-                          <MoreHorizontal className="size-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => setEditing(t)}>
-                          <Pencil /> Edit
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          variant="destructive"
-                          onClick={() => {
-                            deleteTransaction(t.id);
-                            toast.success("Transaction deleted");
-                          }}
-                        >
-                          <Trash2 /> Delete
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                );
-              })}
-            </div>
-
-            <Table wrapperClassName="hidden md:block">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-10 pl-4">
-                    <Checkbox checked={selected.size > 0 && selected.size === pageItems.length} onCheckedChange={toggleSelectAll} />
-                  </TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Merchant</TableHead>
-                  <TableHead>Category</TableHead>
-                  <TableHead>Account</TableHead>
-                  <TableHead>Type</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
-                  <TableHead className="w-10" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {pageItems.map((t) => {
-                  const category = getCategory(t.categoryId);
-                  const account = getAccount(t.accountId);
-                  const Icon = resolveIcon(category.icon);
-                  const isPositive = t.type === "income";
-                  const sign = isPositive ? "+" : t.type === "expense" ? "-" : "";
-                  return (
-                    <TableRow key={t.id} data-state={selected.has(t.id) ? "selected" : undefined}>
-                      <TableCell className="pl-4">
-                        <Checkbox checked={selected.has(t.id)} onCheckedChange={() => toggleSelect(t.id)} />
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {new Date(t.date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
-                      </TableCell>
-                      <TableCell className="font-medium">{t.merchant}</TableCell>
-                      <TableCell>
-                        <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                          <Icon className="size-3.5" /> {category.name}
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">{account?.name ?? "—"}</TableCell>
-                      <TableCell>
-                        <Badge variant={TYPE_BADGE[t.type]} className="capitalize">{t.type}</Badge>
-                      </TableCell>
-                      <TableCell className={`text-right font-medium tabular-nums ${isPositive ? "text-positive" : ""}`}>
-                        {sign}
-                        {formatINR(t.amount)}
-                      </TableCell>
-                      <TableCell>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="size-7">
-                              <MoreHorizontal className="size-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => setEditing(t)}>
-                              <Pencil /> Edit
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              variant="destructive"
-                              onClick={() => {
-                                deleteTransaction(t.id);
-                                toast.success("Transaction deleted");
-                              }}
-                            >
-                              <Trash2 /> Delete
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+              <Button variant="outline" onClick={() => exportCsv(filtered)}>
+                <Download /> Export CSV
+              </Button>
+              <AddTransactionDialog />
             </>
-          )}
-        </CardContent>
-      </Card>
+          }
+        />
 
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between text-sm text-muted-foreground">
-          <span>
-            Page {page} of {totalPages}
-          </span>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" disabled={page === 1} onClick={() => setPage((p) => p - 1)}>
-              Previous
-            </Button>
-            <Button variant="outline" size="sm" disabled={page === totalPages} onClick={() => setPage((p) => p + 1)}>
-              Next
-            </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <Tabs value={type} onValueChange={setType}>
+            <TabsList>
+              <TabsTrigger value="all">All</TabsTrigger>
+              <TabsTrigger value="expense">Expenses</TabsTrigger>
+              <TabsTrigger value="income">Income</TabsTrigger>
+              <TabsTrigger value="transfer">Transfers</TabsTrigger>
+              <TabsTrigger value="investment">Investments</TabsTrigger>
+            </TabsList>
+          </Tabs>
+          <div className="min-w-0 flex-1">
+            <FilterBar
+              search={search}
+              onSearchChange={setSearch}
+              activeCount={activeCount}
+              onClearAll={() => {
+                setType("all");
+                setCategoryId("all");
+                setAccountId("all");
+                setMinAmount("");
+                setMaxAmount("");
+              }}
+              filters={
+                <>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-muted-foreground">Type</Label>
+                    <Select value={type} onValueChange={setType}>
+                      <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All types</SelectItem>
+                        <SelectItem value="expense">Expense</SelectItem>
+                        <SelectItem value="income">Income</SelectItem>
+                        <SelectItem value="transfer">Transfer</SelectItem>
+                        <SelectItem value="investment">Investment</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-muted-foreground">Category</Label>
+                    <Select value={categoryId} onValueChange={setCategoryId}>
+                      <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All categories</SelectItem>
+                        {categories.map((c) => (
+                          <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-muted-foreground">Account</Label>
+                    <Select value={accountId} onValueChange={setAccountId}>
+                      <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All accounts</SelectItem>
+                        {accounts.map((a) => (
+                          <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs text-muted-foreground">Min amount</Label>
+                      <Input value={minAmount} onChange={(e) => setMinAmount(e.target.value.replace(/[^0-9]/g, ""))} placeholder="0" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs text-muted-foreground">Max amount</Label>
+                      <Input value={maxAmount} onChange={(e) => setMaxAmount(e.target.value.replace(/[^0-9]/g, ""))} placeholder="Any" />
+                    </div>
+                  </div>
+                </>
+              }
+            />
           </div>
         </div>
-      )}
+
+        {selected.size > 0 && (
+          <div className="shadow-soft flex items-center gap-2 rounded-full bg-foreground py-1.5 pr-1.5 pl-5 text-sm text-background">
+            <span className="font-semibold">{selected.size} selected</span>
+            <div className="ml-auto flex items-center gap-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-background hover:bg-background/15 hover:text-background"
+                onClick={() => exportCsv(filtered.filter((t) => selected.has(t.id)))}
+              >
+                <Download /> Export selected
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-background hover:bg-background/15 hover:text-background"
+                onClick={handleBulkDelete}
+              >
+                <Trash2 /> Delete
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => setSelected(new Set())}>
+                Clear
+              </Button>
+            </div>
+          </div>
+        )}
+
+        <Card className="overflow-hidden py-0">
+          <CardContent className="px-0">
+            {pageItems.length === 0 ? (
+              <EmptyState
+                icon={ArrowLeftRight}
+                title="No transactions found"
+                description={
+                  activeCount > 0 || search
+                    ? "Try adjusting your search or filters."
+                    : "Add your first expense or income to get started."
+                }
+                action={<AddTransactionDialog />}
+              />
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="h-12 w-10 pl-6">
+                      <Checkbox
+                        aria-label="Select all on this page"
+                        checked={selected.size > 0 && selected.size === pageItems.length}
+                        onCheckedChange={toggleSelectAll}
+                      />
+                    </TableHead>
+                    <TableHead className="h-12">Merchant</TableHead>
+                    <TableHead className="h-12">Date</TableHead>
+                    <TableHead className="h-12">Category</TableHead>
+                    <TableHead className="h-12">Account</TableHead>
+                    <TableHead className="h-12">Type</TableHead>
+                    <TableHead className="h-12 text-right">Amount</TableHead>
+                    <TableHead className="h-12 w-14 pr-6" />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {pageItems.map((t) => {
+                    const category = getCategory(t.categoryId);
+                    const account = getAccount(t.accountId);
+                    const Icon = resolveIcon(category.icon);
+                    const isPositive = t.type === "income";
+                    const sign = isPositive ? "+" : t.type === "expense" ? "-" : "";
+                    return (
+                      <TableRow key={t.id} className="border-border/60" data-state={selected.has(t.id) ? "selected" : undefined}>
+                        <TableCell className="py-3.5 pl-6">
+                          <Checkbox
+                            aria-label={`Select ${t.merchant}`}
+                            checked={selected.has(t.id)}
+                            onCheckedChange={() => toggleSelect(t.id)}
+                          />
+                        </TableCell>
+                        <TableCell className="py-3.5">
+                          <div className="flex items-center gap-3">
+                            <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
+                              <MerchantIcon merchant={t.merchant} categoryIcon={category.icon} className="size-4 text-foreground" />
+                            </span>
+                            <span className="font-semibold">{t.merchant}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="py-3.5 text-muted-foreground">
+                          {new Date(t.date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                        </TableCell>
+                        <TableCell className="py-3.5">
+                          <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                            <Icon className="size-3.5" /> {category.name}
+                          </span>
+                        </TableCell>
+                        <TableCell className="py-3.5 text-muted-foreground">{account?.name ?? "—"}</TableCell>
+                        <TableCell className="py-3.5">
+                          <Badge variant={TYPE_BADGE[t.type]} className="capitalize">{t.type}</Badge>
+                        </TableCell>
+                        <TableCell className={cn("py-3.5 text-right font-semibold tabular-nums", isPositive && "text-positive")}>
+                          {sign}
+                          {formatINR(t.amount)}
+                        </TableCell>
+                        <TableCell className="py-3.5 pr-6">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" aria-label={`Actions for ${t.merchant}`}>
+                                <MoreHorizontal className="size-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem onClick={() => setEditing(t)}>
+                                <Pencil /> Edit
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                variant="destructive"
+                                onClick={() => {
+                                  deleteTransaction(t.id);
+                                  toast.success("Transaction deleted");
+                                }}
+                              >
+                                <Trash2 /> Delete
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            )}
+          </CardContent>
+        </Card>
+
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between text-sm text-muted-foreground">
+            <span>
+              Page {page} of {totalPages}
+            </span>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" disabled={page === 1} onClick={() => setPage((p) => p - 1)}>
+                Previous
+              </Button>
+              <Button variant="outline" size="sm" disabled={page === totalPages} onClick={() => setPage((p) => p + 1)}>
+                Next
+              </Button>
+            </div>
+          </div>
+        )}
 
       {editing && (
         <AddTransactionDialog

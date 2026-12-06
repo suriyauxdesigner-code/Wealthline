@@ -47,49 +47,53 @@ export function AccountCard({ account }: { account: Account }) {
   }
 
   return (
-    <Card className="gap-3 py-4">
-      <div className="flex items-start justify-between px-5">
-        <div className="flex items-center gap-2.5">
-          <div className="flex size-8 items-center justify-center rounded-md bg-muted">
+    <Card className="gap-5 py-5 transition-shadow hover:shadow-md">
+      <div className="flex items-start justify-between gap-3 px-5">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
             <AccountIcon
               name={account.name}
               institution={account.institution}
               group={account.group}
-              className="size-4 text-muted-foreground"
+              className="size-5 text-foreground"
             />
           </div>
-          <div>
-            <p className="text-sm font-medium leading-tight">{account.name}</p>
+          <div className="min-w-0">
+            <p className="truncate text-[15px] font-semibold leading-tight">{account.name}</p>
             {account.institution && account.institution !== "—" && (
-              <p className="text-xs text-muted-foreground">{account.institution}</p>
+              <p className="mt-0.5 truncate text-xs text-muted-foreground">{account.institution}</p>
             )}
           </div>
         </div>
-        <div className="flex items-center gap-1.5">
-          <Badge variant="outline">{GROUP_LABEL[account.group]}</Badge>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="size-6 text-muted-foreground">
-                <MoreHorizontal className="size-3.5" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => setEditOpen(true)}>
-                <Pencil /> Edit
-              </DropdownMenuItem>
-              <DropdownMenuItem variant="destructive" onClick={() => setConfirmOpen(true)}>
-                <Trash2 /> Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="size-8 shrink-0 text-muted-foreground" aria-label={`Actions for ${account.name}`}>
+              <MoreHorizontal className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={() => setEditOpen(true)}>
+              <Pencil /> Edit
+            </DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" onClick={() => setConfirmOpen(true)}>
+              <Trash2 /> Delete
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
-      <div className="px-5">
-        <p className={`text-xl font-semibold tabular-nums ${account.isLiabilityAccount ? "text-negative" : ""}`}>
-          {account.isLiabilityAccount ? "-" : ""}
-          {formatINR(account.balance)}
-        </p>
-        {account.last4 && <p className="text-xs text-muted-foreground">•••• {account.last4}</p>}
+      <div className="flex items-end justify-between gap-3 px-5">
+        <div className="min-w-0">
+          <p
+            className={`text-[26px] font-semibold leading-8 tracking-[-0.04em] tabular-nums ${account.isLiabilityAccount ? "text-negative" : ""}`}
+          >
+            {account.isLiabilityAccount ? "-" : ""}
+            {formatINR(account.balance)}
+          </p>
+          {account.last4 && <p className="mt-0.5 text-xs text-muted-foreground">•••• {account.last4}</p>}
+        </div>
+        <Badge variant="outline" className="shrink-0 rounded-full">
+          {GROUP_LABEL[account.group]}
+        </Badge>
       </div>
 
       {editOpen && (

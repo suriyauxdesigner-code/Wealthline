@@ -147,13 +147,13 @@ export function MobileAddInvestmentSheet({ open, onOpenChange, editInvestment }:
           {unitBased && !isEdit && (
             <div className="flex flex-col gap-1.5 py-1">
               <span className="text-[12px] font-medium leading-4 tracking-[-0.48px] text-wl-muted">Currency</span>
-              <div className="flex gap-1 rounded-xl bg-wl-surface p-1">
+              <div className="flex gap-1 rounded-full bg-wl-chip p-1">
                 {CURRENCIES.map((c) => (
                   <button
                     key={c.value}
                     type="button"
                     onClick={() => setCurrency(c.value)}
-                    className={`flex-1 rounded-lg py-3 text-[14px] font-semibold leading-5 tracking-[-0.56px] ${currency === c.value ? "bg-wl-disabled text-wl-ink" : "text-wl-muted"}`}
+                    className={`flex-1 rounded-full py-2.5 text-[14px] font-semibold leading-5 tracking-[-0.56px] ${currency === c.value ? "bg-wl-ink text-white" : "text-wl-muted"}`}
                   >
                     {c.label}
                   </button>
@@ -170,7 +170,7 @@ export function MobileAddInvestmentSheet({ open, onOpenChange, editInvestment }:
           {unitBased ? (
             isEdit && (
               <>
-                <div className="flex items-center justify-between rounded-lg bg-wl-surface p-3 text-[14px]">
+                <div className="flex items-center justify-between rounded-2xl bg-wl-chip p-3 text-[14px]">
                   <div>
                     <p className="text-[12px] font-medium text-wl-muted">Quantity</p>
                     <p className="font-semibold text-wl-ink">{editInvestment!.quantity.toLocaleString("en-IN")}</p>
@@ -224,7 +224,7 @@ export function MobileAddInvestmentSheet({ open, onOpenChange, editInvestment }:
             type="button"
             disabled={submitting}
             onClick={handleSubmit}
-            className="mt-1 flex h-[52px] items-center justify-center rounded-lg bg-wl-accent text-[15px] font-semibold tracking-[-0.6px] text-white disabled:opacity-60"
+            className="mt-1 flex h-14 items-center justify-center rounded-full bg-wl-accent text-[15px] font-semibold text-white transition-transform active:scale-[0.98] disabled:bg-wl-disabled disabled:text-wl-muted"
           >
             <Morph active={submitting} off={isEdit ? "Save changes" : "Add investment"} on="Saving…" />
           </button>

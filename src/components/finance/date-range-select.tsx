@@ -21,7 +21,7 @@ export function DateRangeSelect({ value, onChange, customRange, onCustomRangeCha
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Select value={value} onValueChange={(v) => onChange(v as RangeOption)}>
-        <SelectTrigger size="sm" className="w-[170px]">
+        <SelectTrigger className="w-[180px] rounded-full font-medium shadow-soft data-[size=default]:h-10">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -34,9 +34,9 @@ export function DateRangeSelect({ value, onChange, customRange, onCustomRangeCha
       </Select>
       {value === "custom" && (
         <div className="flex items-center gap-1.5">
-          <DatePicker date={customRange.start} onSelect={(d) => d && onCustomRangeChange({ ...customRange, start: d })} />
+          <DatePicker className="h-10 w-auto shadow-soft" date={customRange.start} onSelect={(d) => d && onCustomRangeChange({ ...customRange, start: d })} />
           <span className="text-xs text-muted-foreground">to</span>
-          <DatePicker date={customRange.end} onSelect={(d) => d && onCustomRangeChange({ ...customRange, end: d })} />
+          <DatePicker className="h-10 w-auto shadow-soft" date={customRange.end} onSelect={(d) => d && onCustomRangeChange({ ...customRange, end: d })} />
         </div>
       )}
     </div>

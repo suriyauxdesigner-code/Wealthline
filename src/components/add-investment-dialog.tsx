@@ -175,9 +175,9 @@ export function AddInvestmentDialog({
           )}
         </DialogTrigger>
       )}
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>{isEdit ? "Edit investment" : "Add investment"}</DialogTitle>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader className="pr-8">
+          <DialogTitle className="text-[22px] tracking-[-0.6px]">{isEdit ? "Edit investment" : "Add investment"}</DialogTitle>
           <DialogDescription>
             {isEdit
               ? unitBased
@@ -187,7 +187,7 @@ export function AddInvestmentDialog({
           </DialogDescription>
         </DialogHeader>
         {accounts.length === 0 ? (
-          <Alert>
+          <Alert className="rounded-2xl">
             <AlertDescription>
               You need an account to hold this investment first.{" "}
               <Link href="/accounts" className="font-medium text-foreground hover:underline">
@@ -198,8 +198,8 @@ export function AddInvestmentDialog({
           </Alert>
         ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="investment-name">Name</Label>
+          <div className="space-y-2">
+            <Label className="text-[13px] font-medium text-muted-foreground" htmlFor="investment-name">Name</Label>
             <Input
               id="investment-name"
               placeholder="e.g. HDFC Bank Ltd."
@@ -208,9 +208,9 @@ export function AddInvestmentDialog({
               autoFocus
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label>Asset class</Label>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label className="text-[13px] font-medium text-muted-foreground">Asset class</Label>
               <Select
                 value={assetClass}
                 onValueChange={(v) => setAssetClass(v as AssetClass)}
@@ -228,8 +228,8 @@ export function AddInvestmentDialog({
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-1.5">
-              <Label>Account</Label>
+            <div className="space-y-2">
+              <Label className="text-[13px] font-medium text-muted-foreground">Account</Label>
               <Select value={selectedAccountId} onValueChange={setAccountId}>
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Select" />
@@ -246,8 +246,8 @@ export function AddInvestmentDialog({
           </div>
 
           {unitBased && !isEdit && (
-            <div className="space-y-1.5">
-              <Label>Currency</Label>
+            <div className="space-y-2">
+              <Label className="text-[13px] font-medium text-muted-foreground">Currency</Label>
               <Select value={currency} onValueChange={(v) => setCurrency(v as Currency)}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
@@ -271,18 +271,18 @@ export function AddInvestmentDialog({
           {unitBased ? (
             isEdit && (
               <div className="space-y-3">
-                <div className="grid grid-cols-2 gap-3 rounded-md border border-border/70 bg-muted/30 px-3 py-2 text-sm">
+                <div className="grid grid-cols-2 gap-4 rounded-2xl bg-muted px-4 py-3 text-sm">
                   <div>
                     <p className="text-xs text-muted-foreground">Quantity</p>
-                    <p className="font-medium tabular-nums">{editInvestment!.quantity.toLocaleString("en-IN")}</p>
+                    <p className="text-[17px] font-semibold tracking-[-0.3px] tabular-nums">{editInvestment!.quantity.toLocaleString("en-IN")}</p>
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground">Avg. cost</p>
-                    <p className="font-medium tabular-nums">{formatCurrency(editInvestment!.averageCost, editInvestment!.currency, { decimals: 4 })}</p>
+                    <p className="text-[17px] font-semibold tracking-[-0.3px] tabular-nums">{formatCurrency(editInvestment!.averageCost, editInvestment!.currency, { decimals: 4 })}</p>
                   </div>
                 </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="investment-ltp">Current price / NAV (LTP)</Label>
+                <div className="space-y-2">
+                  <Label className="text-[13px] font-medium text-muted-foreground" htmlFor="investment-ltp">Current price / NAV (LTP)</Label>
                   <Input
                     id="investment-ltp"
                     inputMode="decimal"
@@ -297,19 +297,25 @@ export function AddInvestmentDialog({
               </div>
             )
           ) : (
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="investment-invested">Invested amount</Label>
-                <Input
-                  id="investment-invested"
-                  inputMode="decimal"
-                  placeholder="0"
-                  value={investedAmount}
-                  onChange={(e) => setInvestedAmount(e.target.value.replace(/[^0-9.]/g, ""))}
-                />
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label className="text-[13px] font-medium text-muted-foreground" htmlFor="investment-invested">Invested amount</Label>
+                <div className="relative">
+                  <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-2xl font-semibold text-muted-foreground">
+                    ₹
+                  </span>
+                  <Input
+                    id="investment-invested"
+                    inputMode="decimal"
+                    className="h-16 rounded-2xl pl-10 text-3xl font-semibold tracking-[-1px] tabular-nums"
+                    placeholder="0"
+                    value={investedAmount}
+                    onChange={(e) => setInvestedAmount(e.target.value.replace(/[^0-9.]/g, ""))}
+                  />
+                </div>
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="investment-current-value">Current value</Label>
+              <div className="space-y-2">
+                <Label className="text-[13px] font-medium text-muted-foreground" htmlFor="investment-current-value">Current value</Label>
                 <Input
                   id="investment-current-value"
                   inputMode="decimal"
@@ -321,11 +327,11 @@ export function AddInvestmentDialog({
             </div>
           )}
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+          <DialogFooter className="pt-2">
+            <Button size="lg" type="button" variant="outline" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={submitting}>
+            <Button size="lg" type="submit" disabled={submitting}>
               {submitting ? "Saving…" : isEdit ? "Save changes" : "Add investment"}
             </Button>
           </DialogFooter>

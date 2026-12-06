@@ -119,7 +119,7 @@ export function MobileAddGoalSheet({ open, onOpenChange, editGoal }: MobileAddGo
           type="button"
           disabled={submitting}
           onClick={handleSubmit}
-          className="mt-1 flex h-[52px] items-center justify-center rounded-lg bg-wl-accent text-[15px] font-semibold tracking-[-0.6px] text-white disabled:opacity-60"
+          className="mt-1 flex h-14 items-center justify-center rounded-full bg-wl-accent text-[15px] font-semibold text-white transition-transform active:scale-[0.98] disabled:bg-wl-disabled disabled:text-wl-muted"
         >
           <Morph active={submitting} off={isEdit ? "Save changes" : "Create goal"} on="Saving…" />
         </button>

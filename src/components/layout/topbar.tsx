@@ -34,7 +34,7 @@ export function Topbar() {
   return (
     <header
       className={cn(
-        "sticky top-0 z-30 h-14 items-center justify-between border-b border-border/70 bg-background/95 px-4 backdrop-blur lg:px-8",
+        "sticky top-0 z-30 h-14 items-center justify-between bg-background/80 px-4 backdrop-blur-md lg:px-10",
         isMobileRedesigned ? "hidden lg:flex" : "flex"
       )}
     >

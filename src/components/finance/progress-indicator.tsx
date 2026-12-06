@@ -23,8 +23,8 @@ export function ProgressIndicator({
   const style = STATUS_STYLES[status];
   return (
     <div className={cn("flex items-center gap-2", className)}>
-      <Progress value={Math.min(value, 100)} className="h-1.5 flex-1" indicatorClassName={style.bar} />
-      {showLabel && <span className={cn("shrink-0 text-xs font-medium", style.text)}>{style.label}</span>}
+      <Progress value={Math.min(value, 100)} className="h-2 flex-1" indicatorClassName={style.bar} />
+      {showLabel && <span className={cn("shrink-0 text-xs font-semibold", style.text)}>{style.label}</span>}
     </div>
   );
 }

@@ -23,7 +23,7 @@ interface MobileBottomSheetProps {
 // Shared shell for every mobile entry sheet (Add expense, category picker,
 // discard confirmation, etc.) — drag handle, inline title + close (rather
 // than shadcn Sheet's default absolute-positioned close), rounded top
-// corners, no shadow, matching the Figma redesign's chrome exactly.
+// corners on a white surface, round close chip.
 //
 // Outside taps and Escape never dismiss the sheet — only the X button does
 // (and callers can intercept that via onRequestClose to show a "Discard
@@ -36,7 +36,7 @@ export function MobileBottomSheet({ open, onOpenChange, onRequestClose, title, c
       <Dialog.Portal>
         <Dialog.Overlay
           className={cn(
-            "fixed inset-0 bg-black/25 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
+            "fixed inset-0 bg-black/30 backdrop-blur-[2px] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
             stacked ? "z-[60]" : "z-50"
           )}
         />
@@ -44,22 +44,22 @@ export function MobileBottomSheet({ open, onOpenChange, onRequestClose, title, c
           onInteractOutside={(e) => e.preventDefault()}
           onEscapeKeyDown={(e) => e.preventDefault()}
           className={cn(
-            "wl-mobile fixed inset-x-0 bottom-0 flex max-h-[90svh] flex-col gap-3 rounded-t-2xl bg-wl-canvas px-6 pt-3 pb-6 outline-none data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom",
+            "wl-mobile fixed inset-x-0 bottom-0 flex max-h-[92svh] flex-col gap-4 rounded-t-[28px] bg-wl-surface px-5 pt-3 pb-[max(24px,env(safe-area-inset-bottom))] outline-none data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom",
             stacked ? "z-[60]" : "z-50",
             className
           )}
         >
           <div className="flex shrink-0 justify-center">
-            <div className="h-1 w-16 rounded-full bg-wl-disabled" />
+            <div className="h-1.5 w-10 rounded-full bg-wl-disabled" />
           </div>
           <div className="flex shrink-0 items-center justify-between gap-3">
-            <Dialog.Title className="text-[20px] font-semibold leading-7 tracking-[-0.8px] text-wl-ink">{title}</Dialog.Title>
+            <Dialog.Title className="text-[22px] font-semibold leading-7 tracking-[-0.7px] text-wl-ink">{title}</Dialog.Title>
             <button
               type="button"
               onClick={onRequestClose ?? (() => onOpenChange(false))}
-              className="flex size-11 shrink-0 items-center justify-center text-wl-ink"
+              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-wl-chip text-wl-ink"
             >
-              <X className="size-5" strokeWidth={1.75} />
+              <X className="size-[18px]" strokeWidth={2} />
               <span className="sr-only">Close</span>
             </button>
           </div>
