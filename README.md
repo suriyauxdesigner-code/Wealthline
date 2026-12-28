@@ -2,38 +2,17 @@
 
 A personal financial operating system for tracking money, investments, net worth, and FIRE progress.
 
-## Features
+## What it does
 
-- Personal dashboard
-- Expense tracking
-- Income tracking
-- Budget management
-- Investment tracking
-- Net worth tracking
-- Financial goals
-- FIRE projection
-- Financial health score
-- Financial insights
-- Multi-device synchronization
-- PWA installation
-- Dark mode
+Shows what is safe to spend today, tracks spending by category and shop, plans budgets, bills, subscriptions and goals, and adds up net worth. Payments can be typed in, read from a screenshot, or shared from a UPI app or bank message.
 
-> **Status:** The application shell, navigation, and all core screens (overview,
-> transactions, budget, investments, net worth, goals, FIRE, reports, settings)
-> are implemented and running on mock data. Supabase-backed auth, persistence,
-> multi-device sync, and PWA installability are on the roadmap and not yet wired in.
+## How it is built
 
-## Tech Stack
-
-- [Next.js](https://nextjs.org) (App Router) + React + TypeScript
-- [Tailwind CSS](https://tailwindcss.com)
-- [shadcn/ui](https://ui.shadcn.com) (built on Radix UI)
-- [Geist](https://vercel.com/font) font
-- [Lucide](https://lucide.dev) icons
-- [Zustand](https://zustand-demo.pmnd.rs) for client state
-- [Recharts](https://recharts.org) for charts
-- [Supabase](https://supabase.com) (Postgres, Auth) — planned for persistence and multi-device sync
-- Deployed on [Vercel](https://vercel.com)
+- **Next.js** serves one page. `src/engine/engine.js` draws every screen and handles taps and animation.
+- `src/engine/data.ts` turns Supabase rows into what the screens use, and writes back only what changed.
+- `src/engine/bridge.ts` covers sign-in, saving, brand logos, screenshot reading, sharing and installing.
+- **Supabase** (Postgres and Auth) stores everything, with row level security. Run the files in `supabase/migrations` in order.
+- The service worker (`public/sw.js`) makes it installable and receives shared screenshots and messages on the phone.
 
 ## Local Development
 

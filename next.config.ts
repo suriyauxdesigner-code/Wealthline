@@ -1,6 +1,15 @@
 import type { NextConfig } from "next";
 
+// Pages from the previous version. Everything now lives at "/".
+const OLD = ["overview", "accounts", "budget", "debts", "fire", "goals", "investments", "more", "net-worth", "notifications", "other-assets", "recurring", "reports", "search", "settings", "transactions", "login", "signup", "forgot-password", "onboarding"];
+
 const nextConfig: NextConfig = {
+  async redirects() {
+    return [
+      { source: "/reset-password", destination: "/?reset=1", permanent: false },
+      ...OLD.map((p) => ({ source: `/${p}/:rest*`, destination: "/", permanent: false })),
+    ];
+  },
   async headers() {
     return [
       {

@@ -1,20 +1,20 @@
 import type { MetadataRoute } from "next";
 
-// Web app manifest — makes Wealthline installable to the home screen on
-// Android (Chrome install prompt) and iOS (Share → Add to Home Screen).
-// Colours match the light-only mobile canvas (--wl-canvas in globals.css).
+// Makes Wealthline installable, and puts it in Android's share menu so a
+// payment screenshot or bank message can be sent straight to it. The service
+// worker (public/sw.js) receives what is shared, so it never leaves the phone.
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Wealthline — Personal Finance & FIRE",
+    name: "Wealthline",
     short_name: "Wealthline",
-    description: "Your complete financial operating system.",
-    start_url: "/overview",
+    description: "Know what you can spend today, and where your money stands.",
+    start_url: "/",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#f2f3f5",
-    theme_color: "#f2f3f5",
+    background_color: "#ededed",
+    theme_color: "#ededed",
     categories: ["finance", "productivity"],
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
@@ -22,9 +22,11 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icons/maskable-192.png", sizes: "192x192", type: "image/png", purpose: "maskable" },
       { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
-    shortcuts: [
-      { name: "Transactions", url: "/transactions", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
-      { name: "Budget", url: "/budget", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
-    ],
+    share_target: {
+      action: "/share",
+      method: "post",
+      enctype: "multipart/form-data",
+      params: { title: "title", text: "text", url: "url", files: [{ name: "file", accept: ["image/*"] }] },
+    },
   };
 }
