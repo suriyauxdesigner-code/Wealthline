@@ -1,25 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { GeistSans } from "geist/font/sans";
-import { GeistMono } from "geist/font/mono";
-import { Figtree } from "next/font/google";
-import "./globals.css";
 
-// Wealthline type family (Figma: --wl-font-family-body/display/numeric).
-const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree", display: "swap" });
-
-import { ThemeProvider } from "@/components/theme-provider";
-import { Toaster } from "@/components/ui/sonner";
-import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
+import { ServiceWorker } from "@/engine/service-worker";
 
 export const metadata: Metadata = {
-  title: "Wealthline — Personal Finance & FIRE",
-  description: "Your complete financial operating system.",
+  title: "Wealthline",
+  description: "Know what you can spend today, and where your money stands.",
   applicationName: "Wealthline",
-  appleWebApp: {
-    capable: true,
-    title: "Wealthline",
-    statusBarStyle: "default",
-  },
+  appleWebApp: { capable: true, title: "Wealthline", statusBarStyle: "default" },
   formatDetection: { telephone: false },
 };
 
@@ -27,25 +14,19 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  interactiveWidget: "resizes-content",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f5f5f8" },
-    { media: "(prefers-color-scheme: dark)", color: "#09090d" },
+    { media: "(prefers-color-scheme: light)", color: "#ededed" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
   ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="en"
-      suppressHydrationWarning
-      className={`${GeistSans.variable} ${GeistMono.variable} ${figtree.variable}`}
-    >
-      <body className="font-sans antialiased">
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-          {children}
-          <Toaster position="top-center" />
-          <ServiceWorkerRegister />
-        </ThemeProvider>
+    <html lang="en" suppressHydrationWarning>
+      <body>
+        {children}
+        <ServiceWorker />
       </body>
     </html>
   );
