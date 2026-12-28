@@ -45,7 +45,7 @@ export const DEFAULT_SET = {
   startHide: false, paise: false, indian: true, monday: true,
 };
 /** Everything that is kept in app_state rather than in a table of its own */
-const EXTRA = ["theme", "hide", "seen", "budget", "payday", "pending", "bills", "subs", "friends", "rules", "slim", "bset", "logos", "brand", "set", "photo", "main", "noted", "order"];
+const EXTRA = ["theme", "hide", "seen", "budget", "salary", "payday", "pending", "bills", "subs", "friends", "rules", "slim", "bset", "logos", "brand", "set", "photo", "main", "noted", "order"];
 
 export const blank = (): State => ({
   auth: false, theme: "auto", hide: false, pin: false, name: "", email: "", photo: "", seen: {}, budget: 0, salary: 0, payday: 1, limits: {}, pending: [], tx: [], old: [],
@@ -99,7 +99,7 @@ export async function load(db: SupabaseClient, user: { id: string; email?: strin
   const S = blank(), now = thisMonth(), X = x.x ?? {};
   for (const k of EXTRA) if (x[k] !== undefined) S[k] = x[k];
   S.set = { ...DEFAULT_SET, ...x.set };
-  Object.assign(S, { auth: true, email: user.email ?? "", name: profile?.name || user.user_metadata?.name || (user.email ?? "").split("@")[0], salary: +(profile?.monthly_income ?? 0), gone: x.gone ?? {} });
+  Object.assign(S, { auth: true, email: user.email ?? "", name: profile?.name || user.user_metadata?.name || (user.email ?? "").split("@")[0], salary: +(x.salary ?? profile?.monthly_income ?? 0), gone: x.gone ?? {} });
   S.raw = { fx, budgets: {}, profile, fire, cats: cats.map((c) => ({ id: c.id, name: c.name, kind: c.kind, own: !!c.user_id, icon: c.icon, color: c.color })) };
 
   // Categories: shared ones can't be edited in the database, so changes to them are kept as overrides
@@ -217,7 +217,7 @@ export function rows(S: State, uid: string): Rows {
     put("transactions", { id: t.id, account_id: id(t.acct), to_account_id: id(t.to), liability_id: t.loan ?? null, investment_id: t.inv ?? null, type, amount: cents(t.amt), category_id: cid.get(t.cat) ?? (t.cid && S.raw.cats.some((c: Row) => c.id === t.cid && c.name === t.cat) ? t.cid : type === "expense" ? null : kindId(type, t.cat)), merchant: t.name, date, notes: t.note || null, tags: t.tag ? [t.tag, ...(t.tags ?? []).filter((g: string) => g !== t.tag && g !== t.tags[0])] : null, created_at: t.at });
     const e = pick(t, ["mine", "person", "via"]); if (Object.keys(e).length) X.tx[t.id] = e;
   }
-  put("profiles", { id: "me", user_id: uid, name: S.name, monthly_income: S.salary || null });
+  put("profiles", { id: "me", user_id: uid, name: S.name });
   const F = S.fire; put("fire_profiles", { id: "me", user_id: uid, current_age: Math.round(F.age), target_retirement_age: Math.round(F.target), annual_expenses: F.spend * 12, monthly_investment: F.sip, expected_return: F.ret, inflation: F.inf, withdrawal_rate: F.wd });
   const x: Row = { x: X, gone: S.gone };
   for (const k of EXTRA) x[k] = S[k];
