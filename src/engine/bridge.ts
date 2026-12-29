@@ -8,6 +8,7 @@ import { getCachedBrand } from "@/lib/merchant-brand-cache";
 import { resolveMerchantIcon } from "@/lib/merchant-icons";
 import { getUsdInrRate } from "@/lib/repositories/exchange-rates";
 import { read } from "@/lib/sms";
+import { brandOf } from "./brands";
 import { blank, diff, load, run, snapshot, type Op, type State } from "./data";
 
 type Prompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
@@ -81,9 +82,10 @@ export function createBridge(say: (text: string) => void) {
     return r.S;
   };
 
+  // If a logo can't be fetched, the built-in mark or the first letter takes its place
   const img = (domain: string, name = "") => {
     const u = getBrandLogoUrl(domain, 128);
-    return u ? `<img class="bl" src="${esc(u)}" alt="" loading="lazy" data-l="${esc((name || domain)[0].toUpperCase())}" onerror="this.replaceWith(this.dataset.l)">` : "";
+    return u ? `<img class="bl" src="${esc(u)}" alt="" loading="lazy" data-l="${esc(mark(name) || esc((name || domain)[0].toUpperCase()))}" onerror="this.outerHTML=this.dataset.l">` : "";
   };
   const mark = (name: string) => {
     const i = resolveMerchantIcon(name);
@@ -94,7 +96,8 @@ export function createBridge(say: (text: string) => void) {
   };
   const logo = (name: string) => {
     const c = getCachedBrand(name);
-    return (c?.domain && img(c.domain, name)) || (BANK_SITES[name] && brandfetchEnabled() ? img(BANK_SITES[name], name) : "") || mark(name);
+    const b = brandOf(name);
+    return (c?.domain && img(c.domain, name)) || (b && img(b.site, name)) || (BANK_SITES[name] && brandfetchEnabled() ? img(BANK_SITES[name], name) : "") || mark(name);
   };
 
   let shared: { text?: string; file?: File } | null = null;
