@@ -159,3 +159,4 @@ input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:32px
 .op>.logo{width:36px;height:36px;font-size:15px}
 .fd.dt b{white-space:nowrap}
 @media(max-height:720px){.pg:has(#ad) .keys button{height:44px}.pg:has(#ad) .typed{min-height:48px}}
+.types .pill{flex:1 1 auto;padding:0;justify-content:center}

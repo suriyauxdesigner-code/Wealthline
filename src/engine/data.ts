@@ -155,7 +155,7 @@ export async function load(db: SupabaseClient, user: { id: string; email?: strin
     const mo = am(t.date), r: Row = {
       id: t.id, d: +t.date.slice(8, 10), time: clock(t.created_at), name: t.merchant, cid: t.category_id ?? "", type: TYPE[t.type], amt: t.amount, acct: k(t.account_id), manual: 1,
       cat: nameOf[t.category_id] ?? (t.type === "income" ? "Income" : t.type === "transfer" ? "Transfer" : t.type === "investment" ? "Investment" : "Other"),
-      ...(t.to_account_id ? { to: k(t.to_account_id) } : {}), ...(t.liability_id ? { loan: t.liability_id } : {}), ...(t.investment_id ? { inv: t.investment_id } : {}),
+      ...(t.to_account_id ? { to: k(t.to_account_id) } : {}), ...(t.liability_id ? { [S.cards.some((c: Row) => c.id === t.liability_id) ? "to" : "loan"]: t.liability_id } : {}), ...(t.investment_id ? { inv: t.investment_id } : {}),
       ...(t.notes ? { note: t.notes } : {}), ...(t.tags?.length ? { tag: t.tags[0], tags: t.tags } : {}), ...(tx[t.id] ?? {}), at: t.created_at, day0: t.date,
     };
     r.t0 = r.time;
@@ -208,14 +208,16 @@ export function rows(S: State, uid: string): Rows {
   for (const p of S.props) { put("other_assets", { id: p.id, name: p.n, category: p.type === "Vehicle" ? "vehicle" : p.type === "Home" || p.type === "Land" ? "property" : "other", value: cents(p.v) }); X.prop[p.id] = pick(p, ["type", "ch", "nw"]); }
   for (const g of S.goals) { put("goals", { id: g.id, name: g.n, icon: g.ic, target_amount: cents(g.want), current_amount: cents(g.have), target_date: `${g.by}-01`, monthly_contribution: cents(g.mo) }); X.goal[g.id] = pick(g, ["start", "fin", "log"]); }
   for (const [n, v] of Object.entries(S.limits)) { const c = cid.get(n); if (c && v) put("budgets", { id: (S.raw.budgets[c] ??= crypto.randomUUID()), category_id: c, amount: v }); }
+  // Older cards are kept as debts rather than accounts, so payments to them link there
+  const owed = new Set(S.cards.filter((c: Row) => c.liab).map((c: Row) => c.id));
   for (const t of [...S.tx, ...S.old] as Row[]) {
     const date = isoOf(t.d, t.mo ?? now), type = TYPE_BACK[t.type];
     if (!t.at || t.day0 !== date || t.t0 !== t.time) {
       const q = String(t.time).match(/(\d+):(\d+) (\w+)/), h = q ? (+q[1] % 12) + (q[3] === "PM" ? 12 : 0) : 12;
       t.at = new Date(Math.floor((t.mo ?? now) / 12), (t.mo ?? now) % 12, t.d, h, q ? +q[2] : 0).toISOString(); t.day0 = date; t.t0 = t.time;
     }
-    put("transactions", { id: t.id, account_id: id(t.acct), to_account_id: id(t.to), liability_id: t.loan ?? null, investment_id: t.inv ?? null, type, amount: cents(t.amt), category_id: cid.get(t.cat) ?? (t.cid && S.raw.cats.some((c: Row) => c.id === t.cid && c.name === t.cat) ? t.cid : type === "expense" ? null : kindId(type, t.cat)), merchant: t.name, date, notes: t.note || null, tags: t.tag ? [t.tag, ...(t.tags ?? []).filter((g: string) => g !== t.tag && g !== t.tags[0])] : null, created_at: t.at });
-    const e = pick(t, ["mine", "person", "via"]); if (Object.keys(e).length) X.tx[t.id] = e;
+    put("transactions", { id: t.id, account_id: id(t.acct), to_account_id: owed.has(t.to) ? null : id(t.to), liability_id: t.loan ?? (owed.has(t.to) ? t.to : null), investment_id: t.inv ?? null, type, amount: cents(t.amt), category_id: cid.get(t.cat) ?? (t.cid && S.raw.cats.some((c: Row) => c.id === t.cid && c.name === t.cat) ? t.cid : type === "expense" ? null : kindId(type, t.cat)), merchant: t.name, date, notes: t.note || null, tags: t.tag ? [t.tag, ...(t.tags ?? []).filter((g: string) => g !== t.tag && g !== t.tags[0])] : null, created_at: t.at });
+    const e = pick(t, ["mine", "person", "via", "pr"]); if (Object.keys(e).length) X.tx[t.id] = e;
   }
   put("profiles", { id: "me", user_id: uid, name: S.name });
   const F = S.fire; put("fire_profiles", { id: "me", user_id: uid, current_age: Math.round(F.age), target_retirement_age: Math.round(F.target), annual_expenses: F.spend * 12, monthly_investment: F.sip, expected_return: F.ret, inflation: F.inf, withdrawal_rate: F.wd });
