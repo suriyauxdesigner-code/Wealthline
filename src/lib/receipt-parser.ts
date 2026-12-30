@@ -17,6 +17,13 @@ export interface ParsedReceipt {
   paymentMethod?: string;
   /** The bank and last digits it was paid with, e.g. "IDFC CC •• 87" */
   paidWith?: { text: string; digits: string; card: boolean };
+  /** The shop's UPI ID, boiled down so a misread letter doesn't matter. Stays the same on every visit. */
+  upi?: string;
+  /** Whether money came in or went out, when the picture says so */
+  way?: "in" | "out";
+  /** The names printed after To and From */
+  to?: string;
+  from?: string;
   referenceId?: string;
   /** A category name (e.g. "Food") to try to match against the app's own categories — not a category id. */
   suggestedCategoryName?: string | null;
@@ -100,7 +107,7 @@ function extractAmount(text: string): number | undefined {
   return undefined;
 }
 
-function extractDate(text: string): string | undefined {
+export function extractDate(text: string): string | undefined {
   const monthName = text.match(
     /\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s+(\d{4})\b/i
   );
@@ -110,6 +117,9 @@ function extractDate(text: string): string | undefined {
     const year = Number(monthName[3]);
     if (day >= 1 && day <= 31 && month) return `${year}-${pad2(month)}-${pad2(day)}`;
   }
+
+  const isoDate = text.match(/\b(20\d\d)-(\d\d)-(\d\d)\b/);
+  if (isoDate && +isoDate[2] <= 12 && +isoDate[3] <= 31) return isoDate[0];
 
   const numeric = text.match(/\b(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})\b/);
   if (numeric) {
@@ -146,7 +156,7 @@ function recent(month: number, day: number): string {
   return `${now.getFullYear() - (ahead ? 1 : 0)}-${pad2(month)}-${pad2(day)}`;
 }
 
-function extractTime(text: string): string | undefined {
+export function extractTime(text: string): string | undefined {
   // A phone's own status-bar clock (e.g. "10:13" at the very top of every
   // screenshot) almost never carries an am/pm suffix, while an app quoting
   // its own transaction time nearly always does ("at 11:05 AM") — so an
@@ -195,7 +205,9 @@ const HEADER_JUNK_PHRASES = new Set([
 ]);
 
 function isPlausibleMerchantText(candidate: string): boolean {
-  return !/@/.test(candidate) && !/\d/.test(candidate) && candidate.trim().length >= 2;
+  // "Cafe 29" is a name; "672661529454" and "26 Dec 2026" are not
+  if (/@/.test(candidate) || candidate.trim().length < 2 || (candidate.match(/\d/g) ?? []).length > 4) return false;
+  return !/\d/.test(candidate) || (/[A-Za-z]{3}/.test(candidate) && !/\b\d{1,2}:\d{2}|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\b(?:xx|bank|cc|id|no|ref)\b/i.test(candidate));
 }
 
 /**
@@ -221,7 +233,10 @@ function capitalizedRuns(line: string): string[] {
 /** The account line: "IDFC CC XX87", "HDFC Bank ••••1234", "A/c no. ending 9391" */
 function extractPaidWith(text: string): ParsedReceipt["paidWith"] {
   for (const line of text.split("\n")) {
-    if (/ref|utr|txn|transaction|order|mobile|phone/i.test(line)) continue;
+    if (/ref|utr|txn|transaction|order|mobile|phone|^\W*91\b/i.test(line)) continue;
+    // Google Pay prints it plainly: "Indian Overseas Bank 9391"
+    const plain = line.match(/([A-Z][A-Za-z&. ]*\bBank\b[A-Za-z&. ]*?)\s+(\d{4})\s*$/);
+    if (plain) return { text: `${plain[1].trim()} •• ${plain[2]}`, digits: plain[2], card: /credit/i.test(plain[1]) };
     const m = line.match(/^(.*?)(?:[xX*•·.+°e-]{2,}|ending(?: in| with)?|no\.?)\s?(\d{2,4})\b/);
     if (!m) continue;
     const bank = m[1].replace(/[^A-Za-z ]+/g, " ").replace(/\s+/g, " ").trim().replace(/^(?:[A-Za-z]{1,2} )(?=[A-Z]{3})/, "");
@@ -242,8 +257,36 @@ function brandFromUpiId(text: string): string | undefined {
 }
 const tidy = (s: string) => s.replace(/[\s,.-]+(?:pvt\.?|private|ltd\.?|limited|llp|inc\.?)(?:[\s.]+(?:ltd\.?|limited))?\.?$/i, "").trim();
 
-function extractMerchant(text: string): string | undefined {
-  const raw = findMerchant(text), known = raw && brandOf(tidy(raw));
+const UPI = /([a-z0-9][a-z0-9.\-_]{2,})@[a-z]{2,}/i;
+
+function extractUpi(text: string): string | undefined {
+  const lines = text.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(UPI);
+    // The payer's own ID can be on the page too
+    if (!m || /\bfrom\b/i.test(lines[i]) || /^\s*from\b/i.test(lines[i - 1] ?? "")) continue;
+    const id = m[1].toLowerCase(), digits = id.replace(/\D/g, "");
+    return digits.length >= 8 ? digits.slice(-8) : id.replace(/[^a-z0-9]/g, "");
+  }
+  return undefined;
+}
+
+/** Many payment apps put the shop's name right above its UPI ID, in small print that reads well */
+function titleAboveUpi(text: string): string | undefined {
+  const lines = text.split("\n").map((l) => l.trim()).filter(Boolean), at = lines.findIndex((l) => UPI.test(l));
+  if (at < 1 || at > 7) return undefined;
+  for (const l of lines.slice(Math.max(0, at - 3), at).reverse()) {
+    const name = l.replace(/\s+(?:[^\sA-Za-z0-9]+\s*)*hel[pl]?\b.*$/i, "").replace(/^(?:[^A-Za-z0-9]+|[A-Za-z0-9] (?=[A-Z]))+/, "").replace(/[^A-Za-z0-9.)']+$/, "").trim();
+    if (/^(?:hel|hep|elp|to|from|paid|sent)\b/i.test(name) || !/[A-Za-z]{3}/.test(name) || name.length > 40) continue;
+    if (HEADER_JUNK_WORDS.has(name.toLowerCase()) || [...HEADER_JUNK_PHRASES].some((j) => name.toLowerCase().startsWith(j))) continue;
+    if (/₹|[%@+=|]|\bbank\b/i.test(name) || !isPlausibleMerchantText(name)) continue;
+    return name;
+  }
+  return undefined;
+}
+
+function extractMerchant(text: string, amount?: number): string | undefined {
+  const raw = titleAboveUpi(text) ?? findMerchant(text, amount), known = raw && brandOf(tidy(raw));
   if (known) return known.name;
   const upi = brandFromUpiId(text);
   if (upi) return upi;
@@ -252,9 +295,12 @@ function extractMerchant(text: string): string | undefined {
   return raw && tidy(raw);
 }
 
-function findMerchant(full: string): string | undefined {
+function findMerchant(full: string, amount?: number): string | undefined {
   // "Zepto Marketplace ₹500": the amount often sits on the same line as the shop
-  const text = full.replace(/([A-Za-z]{3,})[ \t]+[^\sA-Za-z\d]?[A-Za-z]?\d[\d,]*(?:\.\d{1,2})?[ \t]*$/gm, "$1");
+  const text = full.replace(/([A-Za-z]{3,})[ \t]+[^\sA-Za-z\d]?[A-Za-z]?\d[\d,]*(?:\.\d{1,2})?[ \t]*$/gm, (line, word) => {
+    const n = line.replace(/^\D*/, "").replace(/[^\d.]/g, "");
+    return amount === undefined || n.endsWith(String(amount)) || +n === amount ? word : line;
+  });
   const labeled = text.match(/(?:paid\s*to|sent\s*to|payment\s*to)\s*[:\-]?\s*\n?\s*([A-Za-z][A-Za-z0-9&.,'\- ]{1,40}?)(?:\n|$)/i);
   if (labeled && isPlausibleMerchantText(labeled[1])) return labeled[1].trim();
 
@@ -279,8 +325,24 @@ function findMerchant(full: string): string | undefined {
   return candidates[0];
 }
 
-export function parseReceiptText(text: string): ParsedReceipt {
-  const merchant = extractMerchant(text);
+/** Money in or out. The heading decides ("From Nitsa", "To Cafe 29"); if it doesn't say, the wording does. */
+function extractWay(text: string): "in" | "out" | undefined {
+  for (const l of text.split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 10)) {
+    if (/^\W*(?:(?:money |payment )?received\s+|credited\s+)?from\b[:\s]*(?:[A-Za-z]{2}|$)/i.test(l)) return "in";
+    if (/^\W*(?:(?:paid|sent|payment|transferred|money sent)\s+)?to\b[:\s]*(?:[A-Za-z]{2}|$)/i.test(l)) return "out";
+  }
+  const got = text.search(/(?:money|payment|amount) received|received from|you(?:'ve| have)? received|credited (?:to|in|by)|been credited|refund(?:ed)? (?:to|of|processed|success|complete|credited)|cashback (?:received|credited)/i);
+  const gave = text.search(/paid (?:to|success)|sent to|debited|you(?:'ve| have)? (?:paid|sent)|payment to\b/i);
+  return got >= 0 && (gave < 0 || got < gave) ? "in" : gave >= 0 ? "out" : undefined;
+}
+const party = (text: string, word: "to" | "from") => {
+  const all = [...text.matchAll(new RegExp(`^\\W*(?:[a-z ]*received\\s+)?${word}\\b[: \\t]*\\n?[ \\t]*([A-Za-z][^\\n]{1,60})`, "gim"))].map((m) => m[1].replace(/\s*\(.*$/, "").replace(/\s+[^A-Za-z\s]?\d[\d,.]*\s*$/, "").replace(/[^A-Za-z0-9.)&' ]+/g, " ").trim()).filter((x) => /[A-Za-z]{2}/.test(x) && !/^your\b/i.test(x));
+  return all[0];
+};
+
+export function parseReceiptText(text: string, amount?: number): ParsedReceipt {
+  const way = extractWay(text), from = party(text, "from"), to = [...text.matchAll(/^\W*to:\s*([A-Za-z][^\n]{1,60})/gim)][0]?.[1]?.trim() ?? party(text, "to");
+  const merchant = way === "in" ? from : extractMerchant(text, amount);
 
   return {
     merchant,
@@ -289,6 +351,10 @@ export function parseReceiptText(text: string): ParsedReceipt {
     time: extractTime(text),
     paymentMethod: extractPaymentMethod(text),
     paidWith: extractPaidWith(text),
+    upi: way === "in" ? undefined : extractUpi(text),
+    way,
+    to,
+    from,
     referenceId: extractReferenceId(text),
     suggestedCategoryName: merchant ? suggestCategoryName(merchant) : null,
   };

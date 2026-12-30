@@ -10,6 +10,9 @@ export interface ReceiptScan {
   text: string;
   /** The amount printed largest on the page, if one was found */
   amount?: number;
+  /** Every number found beside a ₹ sign, and every other number in large print */
+  rupees: number[];
+  big: number[];
 }
 
 type Box = { x0: number; y0: number; x1: number; y1: number; n: number; id: number; ids?: number[] };
@@ -142,10 +145,28 @@ function cut(page: Page, run: Box[], label: Int32Array, dark: boolean, high: num
 export const toAmount = (s: string): number | undefined => {
   // "1.250" is a misread "1,250": paise are never three digits
   const t = s.replace(/[^\d.,]/g, "").replace(/[.,](?=\d{3}(?!\d))/g, "").replace(/,(?=\d{2},?\d{3})/g, "").replace(/,/g, "").replace(/\.+$/, "");
-  return /^\d{1,8}(\.\d{1,2})?$/.test(t) && +t > 0 ? +t : undefined;
+  return /^\d{1,8}(\.\d{1,4})?$/.test(t) && +t > 0 ? +t : undefined;
 };
 
-export async function extractReceiptText(file: File, onProgress?: (percent: number) => void): Promise<ReceiptScan> {
+/** Runs of tall shapes that are all one height, as digits are and words mostly aren't */
+function tallRuns(boxes: Box[], rupees: Box[]): Box[][] {
+  const hs = boxes.map(tall).filter((h) => h > 11).sort((a, b) => a - b), mid = hs[hs.length >> 1] || 24, runs: Box[][] = [], used = new Set(rupees.map((b) => b.id));
+  for (const b of boxes) {
+    const H = tall(b);
+    if (used.has(b.id) || H < mid * 1.4 || H > 200 || wide(b) > H * 0.95) continue;
+    const run = [b]; used.add(b.id);
+    for (const c of boxes) {
+      const last = run[run.length - 1];
+      if (used.has(c.id) || c.x0 <= last.x0) continue;
+      const same = Math.abs(tall(c) - H) < H * 0.12 && Math.abs(c.y1 - b.y1) < H * 0.12, dot = tall(c) < H * 0.4 && wide(c) < H * 0.35 && c.y0 > b.y0 + H * 0.6 && c.y0 < b.y1 + H * 0.15;
+      if ((same || dot) && c.x0 - last.x1 < H * 0.45) { run.push(c); used.add(c.id); }
+    }
+    if (run.length < 12) runs.push(run);
+  }
+  return runs.sort((a, b) => tall(b[0]) - tall(a[0])).slice(0, 8);
+}
+
+export async function extractReceiptText(file: File, onProgress?: (percent: number) => void, wantsBig?: (text: string) => boolean): Promise<ReceiptScan> {
   const { createWorker, PSM } = await import("tesseract.js");
   const page = await toPage(file);
   let first = true;
@@ -156,7 +177,7 @@ export async function extractReceiptText(file: File, onProgress?: (percent: numb
     const { data: { text } } = await worker.recognize(page.canvas);
     first = false;
 
-    const found: { v: number; h: number; y: number }[] = [];
+    const found: { v: number; h: number; y: number }[] = [], big: number[] = [];
     // Dark print on a light page first, then light print on a coloured header
     for (const dark of [true, false]) {
       const on = new Uint8Array(page.gray.length);
@@ -164,8 +185,19 @@ export async function extractReceiptText(file: File, onProgress?: (percent: numb
       const { boxes, label } = shapes(on, page.w, page.h);
       boxes.sort((a, b) => a.x0 - b.x0);
       const bars = boxes.filter((b) => wide(b) > tall(b) * 3 && wide(b) > 6);
-      const runs = boxes.filter((b) => tall(b) >= 9 && wide(b) <= tall(b) * 1.6).map((b) => withBar(b, bars)).filter((b) => isRupee(b, label, page.w)).map((r) => ({ r, run: after(r, boxes) })).filter((x) => x.run.length)
-        .sort((a, b) => tall(b.r) - tall(a.r) || a.r.y0 - b.r.y0).slice(0, 4);
+      const signs = boxes.filter((b) => tall(b) >= 9 && wide(b) <= tall(b) * 1.6).map((b) => withBar(b, bars)).filter((b) => isRupee(b, label, page.w));
+      const runs = signs.map((r) => ({ r, run: after(r, boxes) })).filter((x) => x.run.length)
+        .sort((a, b) => tall(b.r) - tall(a.r) || a.r.y0 - b.r.y0).slice(0, 8);
+      if (dark && wantsBig?.(text)) {
+        await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_LINE, tessedit_char_whitelist: "" });
+        for (const run of tallRuns(boxes, [...signs, ...runs.flatMap((x) => x.run)])) {
+          const t = (await worker.recognize(cut(page, run, label, dark, 46))).data.text.trim();
+          if (/^\d[\d.,]*$/.test(t) && t.replace(/\D/g, "").length === run.filter((b) => tall(b) > tall(run[0]) * 0.6).length) {
+            const v = run.some((b) => tall(b) < tall(run[0]) * 0.6) ? toAmount(t) : +t.replace(/\D/g, "");
+            if (v) big.push(v);
+          }
+        }
+      }
       if (runs.length) await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_LINE, tessedit_char_whitelist: "0123456789.," });
       for (const { r, run } of runs) {
         // A reading counts only if it has as many digits as there are shapes; otherwise it is read again at another size
@@ -180,8 +212,8 @@ export async function extractReceiptText(file: File, onProgress?: (percent: numb
     }
     onProgress?.(100);
     // The payment is the largest amount in print, not in value: balances and cashback are smaller
-    const big = Math.max(0, ...found.map((f) => f.h)), best = found.filter((f) => f.h > big * 0.88).sort((a, b) => a.y - b.y)[0];
-    return { text, amount: best?.v };
+    const top = Math.max(0, ...found.map((f) => f.h)), best = found.filter((f) => f.h > top * 0.88).sort((a, b) => a.y - b.y)[0];
+    return { text, amount: best?.v, rupees: [...new Set(found.map((f) => f.v))], big };
   } finally {
     await worker.terminate();
   }
