@@ -45,7 +45,7 @@ export const DEFAULT_SET = {
   startHide: false, paise: false, indian: true, monday: true,
 };
 /** Everything that is kept in app_state rather than in a table of its own */
-const EXTRA = ["theme", "hide", "seen", "budget", "salary", "payday", "pending", "bills", "subs", "friends", "rules", "slim", "bset", "logos", "brand", "set", "photo", "main", "noted", "order", "pays", "payFrom", "payNo", "payAcct", "budNext", "began"];
+const EXTRA = ["theme", "hide", "seen", "budget", "salary", "payday", "pending", "bills", "subs", "friends", "rules", "slim", "bset", "logos", "brand", "set", "photo", "main", "noted", "order", "pays", "payFrom", "payNo", "payAcct", "budNext", "began", "places"];
 
 export const blank = (): State => ({
   auth: false, theme: "auto", hide: false, pin: false, name: "", email: "", photo: "", seen: {}, budget: 0, salary: 0, payday: 1, limits: {}, pending: [], tx: [], old: [],
@@ -217,7 +217,9 @@ export function rows(S: State, uid: string): Rows {
       t.at = new Date(Math.floor((t.mo ?? now) / 12), (t.mo ?? now) % 12, t.d, h, q ? +q[2] : 0).toISOString(); t.day0 = date; t.t0 = t.time;
     }
     put("transactions", { id: t.id, account_id: id(t.acct), to_account_id: owed.has(t.to) ? null : id(t.to), liability_id: t.loan ?? (owed.has(t.to) ? t.to : null), investment_id: t.inv ?? null, type, amount: cents(t.amt), category_id: cid.get(t.cat) ?? (t.cid && S.raw.cats.some((c: Row) => c.id === t.cid && c.name === t.cat) ? t.cid : type === "expense" ? null : kindId(type, t.cat)), merchant: t.name, date, notes: t.note || null, tags: t.tag ? [t.tag, ...(t.tags ?? []).filter((g: string) => g !== t.tag && g !== t.tags[0])] : null, created_at: t.at });
-    const e = pick(t, ["mine", "person", "via", "pr"]); if (Object.keys(e).length) X.tx[t.id] = e;
+    const e = pick(t, ["mine", "person", "via", "pr"]);
+    // The database has one income category; "From a friend" or "Refund" is kept beside it
+    if (type === "income" && t.cat && !S.raw.cats.some((c: Row) => c.kind === "income" && c.name === t.cat)) e.cat = t.cat; if (Object.keys(e).length) X.tx[t.id] = e;
   }
   put("profiles", { id: "me", user_id: uid, name: S.name });
   const F = S.fire; put("fire_profiles", { id: "me", user_id: uid, current_age: Math.round(F.age), target_retirement_age: Math.round(F.target), annual_expenses: F.spend * 12, monthly_investment: F.sip, expected_return: F.ret, inflation: F.inf, withdrawal_rate: F.wd });

@@ -141,9 +141,9 @@ export function createBridge(say: (text: string) => void) {
     brands: searchBrands,
     sms: (text: string) => read({ id: "", sender: "", body: text, time: Date.now() }),
     ocr: async (f: File, step: (n: number) => void) => {
-      const [{ extractReceiptText }, { parseReceiptText }] = await Promise.all([import("@/lib/receipt-scan"), import("@/lib/receipt-parser")]);
-      const { text, amount } = await extractReceiptText(f, step), r = parseReceiptText(text);
-      return { ...r, amount: amount ?? r.amount };
+      const [{ extractReceiptText }, { parseReceiptText }, { looksLikeOrder, parseOrder }] = await Promise.all([import("@/lib/receipt-scan"), import("@/lib/receipt-parser"), import("@/lib/order-parser")]);
+      const { text, amount, rupees, big } = await extractReceiptText(f, step, looksLikeOrder), r = parseReceiptText(text, amount);
+      return { ...r, amount: amount ?? r.amount, order: parseOrder(text, rupees, big) };
     },
     shared: async (peek?: boolean) => { if (peek) { await pickShared(); return !!shared; } const s = shared; shared = null; return s; },
     download: (name: string, text: string) => { const a = document.createElement("a"), u = URL.createObjectURL(new Blob([text], { type: "text/csv" })); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); },
