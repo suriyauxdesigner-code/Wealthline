@@ -45,7 +45,7 @@ export const DEFAULT_SET = {
   startHide: false, paise: false, indian: true, monday: true,
 };
 /** Everything that is kept in app_state rather than in a table of its own */
-const EXTRA = ["theme", "hide", "seen", "budget", "salary", "payday", "pending", "bills", "subs", "friends", "rules", "slim", "bset", "logos", "brand", "set", "photo", "main", "noted", "order", "pays", "payFrom", "payNo", "payAcct", "budNext"];
+const EXTRA = ["theme", "hide", "seen", "budget", "salary", "payday", "pending", "bills", "subs", "friends", "rules", "slim", "bset", "logos", "brand", "set", "photo", "main", "noted", "order", "pays", "payFrom", "payNo", "payAcct", "budNext", "began"];
 
 export const blank = (): State => ({
   auth: false, theme: "auto", hide: false, pin: false, name: "", email: "", photo: "", seen: {}, budget: 0, salary: 0, payday: 1, limits: {}, pending: [], tx: [], old: [],
