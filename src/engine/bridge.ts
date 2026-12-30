@@ -85,7 +85,7 @@ export function createBridge(say: (text: string) => void) {
   // If a logo can't be fetched, the built-in mark or the first letter takes its place
   const img = (domain: string, name = "") => {
     const u = getBrandLogoUrl(domain, 128);
-    return u ? `<img class="bl" src="${esc(u)}" alt="" loading="lazy" data-l="${esc(mark(name) || esc((name || domain)[0].toUpperCase()))}" onerror="this.outerHTML=this.dataset.l">` : "";
+    return u ? `<img class="bl" src="${esc(u)}" alt="" loading="lazy" data-l="${esc(mark(name) || `<span class="lt">${esc((name || domain)[0].toUpperCase())}</span>`)}" onerror="this.outerHTML=this.dataset.l">` : "";
   };
   const mark = (name: string) => {
     const i = resolveMerchantIcon(name);
@@ -152,7 +152,7 @@ export function createBridge(say: (text: string) => void) {
     theme: (t: string) => {
       const d = document.documentElement; if (t === "auto") delete d.dataset.theme; else d.dataset.theme = t;
       const dark = t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme:dark)").matches);
-      document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", dark ? "#0a0a0a" : "#ededed"));
+      document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", dark ? "#0c0e0d" : "#ffffff"));
     },
   };
 }
