@@ -14,7 +14,8 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     orientation: "portrait",
     background_color: "#ffffff",
-    theme_color: "#ffffff",
+    // No theme_color: Chrome on Android would paint the bar under the app with it in both modes.
+    // Left out, that bar follows the phone's light or dark setting.
     categories: ["finance", "productivity"],
     icons: [
       { src: "/icons/icon-192.png?v=2", sizes: "192x192", type: "image/png", purpose: "any" },
