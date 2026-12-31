@@ -24,10 +24,31 @@ adb shell am force-stop com.android.chrome; adb shell am force-stop $APP
 adb shell am start -W -n $APP/com.google.androidbrowserhelper.trusted.LauncherActivity
 shot dark-fresh 15
 echo "== share a picture"
-adb push shots/light.png /sdcard/Pictures/pay.png
-adb shell content call --method scan_volume --uri content://media --arg external_primary
-ID=$(adb shell content query --uri content://media/external/images/media --projection _id | grep -o '_id=[0-9]*' | tail -1 | cut -d= -f2)
-adb shell am start -W -a android.intent.action.SEND -t image/png --eu android.intent.extra.STREAM content://media/external/images/media/$ID --grant-read-uri-permission -n $APP/com.google.androidbrowserhelper.trusted.LauncherActivity
+# A stand-in for GPay: saves a picture and shares it the way a real app does
+BT=$(ls -d $ANDROID_HOME/build-tools/3[56]* | sort -V | tail -1); JAR=$(ls $ANDROID_HOME/platforms/android-3[56]*/android.jar | tail -1)
+mkdir -p s/t && cat > s/t/S.java <<'J'
+package t;
+import android.content.*;
+public class S extends android.app.Activity {
+  public void onCreate(android.os.Bundle b) {
+    super.onCreate(b);
+    try {
+      ContentValues v = new ContentValues();
+      v.put("_display_name", "pay.png"); v.put("mime_type", "image/png");
+      android.net.Uri u = getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+      java.io.OutputStream o = getContentResolver().openOutputStream(u);
+      android.graphics.Bitmap.createBitmap(300, 600, android.graphics.Bitmap.Config.ARGB_8888).compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o);
+      o.close();
+      Intent i = new Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+      startActivity(i.setPackage("com.suriya.wealthline"));
+    } catch (Exception e) { throw new RuntimeException(e); }
+  }
+}
+J
+echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="t.s"><uses-sdk android:minSdkVersion="30" android:targetSdkVersion="35"/><application><activity android:name="t.S" android:exported="true"/></application></manifest>' > s/m.xml
+(cd s && javac --release 17 -cp $JAR t/S.java && $BT/d8 --min-api 30 --lib $JAR t/*.class && $BT/aapt2 link -o s.apk --manifest m.xml -I $JAR && zip -q s.apk classes.dex)
+java -jar apksigner.jar sign --ks t.keystore --ks-pass pass:throwaway --out s/ok.apk s/s.apk && adb install -r s/ok.apk
+adb shell am start -W -n t.s/t.S
 shot shared-picture 15
 cat > c.mjs <<'J'
 const t = (await (await fetch('http://localhost:9222/json')).json()).find(x => x.type === 'page' && x.url.includes('wealthline'));
@@ -41,6 +62,6 @@ node c.mjs
 echo "== home screen"
 adb shell input keyevent HOME; sleep 2; adb shell input swipe 500 1900 500 500 200
 shot icon 4
-adb logcat -d -s AndroidRuntime:E TWALauncherActivity TWALauncher | tail -40
-rm -f t.keystore t.apk c.mjs
+adb logcat -d -s AndroidRuntime:E TWALauncherActivity TWALauncher | cut -c1-300 | tail -40
+rm -rf s t.keystore t.apk* c.mjs
 exit 0

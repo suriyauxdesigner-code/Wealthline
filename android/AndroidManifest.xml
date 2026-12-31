@@ -4,6 +4,7 @@
       android:allowBackup="true"
       android:icon="@mipmap/ic_launcher"
       android:label="Wealthline"
+      android:manageSpaceActivity="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
       android:supportsRtl="true"
       android:theme="@android:style/Theme.Translucent.NoTitleBar">
     <meta-data android:name="asset_statements" android:resource="@string/assetStatements"/>
@@ -49,6 +50,18 @@
     </activity>
 
     <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity"/>
+    <!-- "Manage space" in Android's settings. The library stops on launch if this isn't declared -->
+    <activity
+        android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
+        android:excludeFromRecents="true"
+        android:exported="false"
+        android:theme="@android:style/Theme.DeviceDefault.DayNight">
+      <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL" android:value="@string/launchUrl"/>
+      <intent-filter>
+        <action android:name="android.intent.action.APPLICATION_PREFERENCES"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+      </intent-filter>
+    </activity>
 
     <provider
         android:name="androidx.core.content.FileProvider"
