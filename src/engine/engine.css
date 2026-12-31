@@ -6,7 +6,7 @@
 --t1:light-dark(#111614,#f2f5f3);--t2:light-dark(#4f5954,#b3bbb7);--t3:light-dark(#66706b,#949d98);
 --in:light-dark(#0b6b4c,#6bd3aa);--over:light-dark(#b42318,#ff8f85);
 --line:light-dark(#e8ebe9,#ffffff17);--bd:light-dark(#cfd6d2,#3d4441);--rim:light-dark(#ffffffe6,#ffffff1a);
---duo:light-dark(#d5dcd8,#4b5450);--tick:light-dark(#e0e0e0,#3d3d3d);
+--duo:light-dark(#b4dccb,#2a6650);--tick:light-dark(#e0e0e0,#3d3d3d);
 --ok:var(--act);--warn:#c98512;--bad:light-dark(#b42318,#ff8f85);
 --okS:light-dark(#e9f3ee,#14271f);--warnS:light-dark(#fbf3e2,#2b2212);--badS:light-dark(#fbebe9,#331a18);--infoS:light-dark(#f3f5f4,#1a1d1c);
 --warnT:light-dark(#8a5200,#f2b84b);--infoT:var(--t2);
@@ -178,7 +178,7 @@ input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:32px
 .hd .sp{margin-right:-12px}.hd>.ib+h2+.ib:last-child{margin-right:-12px}.op>.lt{width:38px;height:38px;border-radius:11px;background:var(--quiet);display:grid;place-items:center;font-size:15px;font-weight:600;flex:none}
 .op{min-height:62px}.op>svg.i:first-child,.op>svg.bl:first-child,.op>img.bl:first-child{width:38px;height:38px;padding:9px;border-radius:11px;background:var(--quiet)}.op>.logo{width:38px;height:38px}.op>svg.bl:first-child,.op>img.bl:first-child{background:light-dark(var(--quiet),#f4f4f4)}
 .logo:has(>svg.cat){border-radius:11px;background:var(--quiet);border:0;width:38px;height:38px}.logo.L:has(>svg.cat){width:64px;height:64px;border-radius:18px}
-svg.i.cat{color:var(--t1)}svg.i.cat .bk{fill:var(--t1);opacity:.14}
+svg.i.cat{color:var(--t1)}svg.i.cat .bk{fill:var(--duo);opacity:1}
 .logo:not(.inn):not(.pp):has(>svg.i){border-radius:11px;background:var(--quiet);border:0}.logo.L:has(>svg.i){border-radius:18px}.logo.inn{background:var(--okS)}.logo.pp{background:var(--sunk);color:var(--t1);font-weight:600}
 .ib{background:none;box-shadow:none}.ib svg.i{width:21px;height:21px}.ib .dot{border-color:var(--screen)}.hd .ib:first-child{margin-left:-12px}.hd>.ib:last-child{margin-right:-10px}.pg>.row:first-child .ib:last-child{margin-right:-10px}.pg>.row:first-child{gap:4px}
 .btn{border-radius:14px;height:50px;font-size:15px;font-weight:600}.btn.q{color:var(--act)}
