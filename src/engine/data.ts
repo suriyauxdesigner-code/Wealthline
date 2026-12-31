@@ -41,6 +41,7 @@ export const loanEnd = (left: number, rate: number, emi: number) => {
 };
 
 export const DEFAULT_SET = {
+  tint: "green", icon: "duo",
   logo: true, ask: true, large: true, budgetA: true, billsA: true, price: true, lock: true, after: "1 minute",
   startHide: false, paise: false, indian: true, monday: true,
 };

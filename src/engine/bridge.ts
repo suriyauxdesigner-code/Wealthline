@@ -149,6 +149,7 @@ export function createBridge(say: (text: string) => void) {
     download: (name: string, text: string) => { const a = document.createElement("a"), u = URL.createObjectURL(new Blob([text], { type: "text/csv" })); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); },
     canInstall: () => !standalone(),
     install: async () => { if (prompt) { await prompt.prompt(); await prompt.userChoice; prompt = null; return "done"; } return /iphone|ipad/i.test(navigator.userAgent) ? "ios" : "menu"; },
+    bar: (c: string) => document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", c)),
     theme: (t: string) => {
       const d = document.documentElement; if (t === "auto") delete d.dataset.theme; else d.dataset.theme = t;
       const dark = t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme:dark)").matches);
