@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-concurrency: android
+concurrency: { group: android, cancel-in-progress: true }
 jobs:
   # Builds the unsigned app and leaves it on the android-build branch
   build:
@@ -33,12 +33,12 @@ jobs:
           git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Android build"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" android-build
 
-  # Installs the app on virtual Android 16 and 14 phones and takes pictures of it
+  # Installs the app on virtual Android phones and takes pictures of it
   try:
     needs: build
-    strategy: { fail-fast: false, matrix: { api: [36, 34] } }
+    strategy: { fail-fast: false, matrix: { api: [36, 35, 34] } }
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 9
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -56,7 +56,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           ram-size: 4096M
-          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader_indirect -feature -Vulkan
+          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -gpu ${{ matrix.api == 36 && 'swangle_indirect' || 'swiftshader_indirect' }} -feature -Vulkan
           script: bash android/try.sh ${{ matrix.api }}
       - name: Keep the pictures
         if: always()
