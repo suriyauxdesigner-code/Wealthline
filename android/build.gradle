@@ -42,11 +42,11 @@ tasks.register('icons') {
         copy { from pub; include 'maskable-512.png'; rename { 'ic_front.png' }; into "$out/drawable-nodpi" }
         copy { from pub; include 'icon-512.png'; rename { 'logo.png' }; into "$out/drawable-xxxhdpi" }
         mkdir "$out/mipmap-anydpi-v26"; mkdir "$out/xml"
-        // The web icon fills its whole square; Android shows the middle two thirds, so it is inset to match
+        // The web icon fills its whole square; Android crops the edges, so it is inset a little
         file("$out/mipmap-anydpi-v26/ic_launcher.xml").text = '''<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
   <background android:drawable="@color/splash"/>
-  <foreground><inset android:drawable="@drawable/ic_front" android:inset="16.7%"/></foreground>
+  <foreground><inset android:drawable="@drawable/ic_front" android:inset="8%"/></foreground>
 </adaptive-icon>
 '''
         file("$out/xml/paths.xml").text = '''<?xml version="1.0" encoding="utf-8"?>
