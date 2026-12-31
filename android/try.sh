@@ -1,14 +1,15 @@
 #!/bin/bash
 # Tries the app on an emulator. Signed with a throwaway key, so Chrome is told to trust the link.
-cd out; mkdir -p shots; exec > shots/log.txt 2>&1
+cd out; D=shots-$1; mkdir -p $D; exec > $D/log.txt 2>&1
+adb() { timeout 60 env adb "$@"; }
 SITE=https://wealthline-kappa.vercel.app
 APP=com.suriya.wealthline
 keytool -genkeypair -keystore t.keystore -storepass throwaway -alias t -keyalg RSA -validity 9 -dname CN=t
 java -jar apksigner.jar sign --ks t.keystore --ks-pass pass:throwaway --out t.apk unsigned.apk
-shot() { sleep "$2"; adb exec-out screencap -p > "shots/$1.png"; echo "== $1"; adb shell dumpsys activity activities | grep -m1 ResumedActivity; curl -s localhost:9222/json | grep '"url"'; }
+shot() { sleep "$2"; adb exec-out screencap -p > "$D/$1.png"; echo "== $1"; adb shell dumpsys activity activities | grep -m1 ResumedActivity; curl -s localhost:9222/json | grep '"url"'; }
 adb root; sleep 4; adb wait-for-device
 adb shell dumpsys package com.android.chrome | grep -m1 versionName
-adb shell "echo 'chrome --disable-fre --no-first-run --no-default-browser-check --disable-digital-asset-link-verification-for-url=$SITE' > /data/local/tmp/chrome-command-line; chmod 644 /data/local/tmp/chrome-command-line"
+adb shell "echo 'chrome --disable-features=Vulkan --disable-fre --no-first-run --no-default-browser-check --disable-digital-asset-link-verification-for-url=$SITE' > /data/local/tmp/chrome-command-line; chmod 644 /data/local/tmp/chrome-command-line"
 adb shell am set-debug-app --persistent com.android.chrome
 adb shell settings put secure navigation_mode 2
 adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural
