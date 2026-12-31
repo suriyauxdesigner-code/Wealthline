@@ -1,0 +1,90 @@
+Generating 3072-bit RSA key pair and self-signed certificate (SHA384withRSA) with a validity of 9 days
+	for: CN=t
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by org.conscrypt.NativeLibraryUtil in an unnamed module (file:/home/runner/work/Wealthline/Wealthline/out/apksigner.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+restarting adbd as root
+    versionName=113.0.5672.136
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 588 ms
+9222
+Night mode: no
+Starting: Intent { cmp=com.suriya.wealthline/com.google.androidbrowserhelper.trusted.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.suriya.wealthline/com.google.androidbrowserhelper.trusted.LauncherActivity
+TotalTime: 1121
+WaitTime: 1131
+Complete
+== splash
+    topResumedActivity=ActivityRecord{f858791 u0 com.android.chrome/org.chromium.chrome.browser.customtabs.TranslucentCustomTabActivity t8}
+== light
+    topResumedActivity=ActivityRecord{f858791 u0 com.android.chrome/org.chromium.chrome.browser.customtabs.TranslucentCustomTabActivity t8}
+   "url": "https://wealthline-kappa.vercel.app/",
+   "url": "https://wealthline-kappa.vercel.app/sw.js",
+Night mode: yes
+== dark
+    topResumedActivity=ActivityRecord{f858791 u0 com.android.chrome/org.chromium.chrome.browser.customtabs.TranslucentCustomTabActivity t8}
+   "url": "https://wealthline-kappa.vercel.app/",
+   "url": "https://wealthline-kappa.vercel.app/sw.js",
+12-31 06:43:33.611   516   540 I wm_destroy_activity: [0,121813584,8,com.suriya.wealthline/com.google.androidbrowserhelper.trusted.LauncherActivity,finish-imm:transit]
+12-31 06:43:33.612   516   540 I wm_destroy_activity: [0,2542450,8,com.android.chrome/com.google.android.apps.chrome.IntentDispatcher,finish-imm:transit]
+12-31 06:43:45.666   516  2349 I am_kill : [0,4889,com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:3,0,isolated not needed]
+12-31 06:43:45.705   516  2349 I am_kill : [0,4900,com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:4,905,isolated not needed]
+12-31 06:43:45.707   516  2349 I am_kill : [0,4909,com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:5,0,isolated not needed]
+12-31 06:43:45.707   516  1709 I am_proc_died: [0,4873,com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:1,100,3]
+12-31 06:43:45.716   516   904 I am_proc_died: [0,4889,com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:3,0,10]
+12-31 06:43:45.722   516  2403 I am_proc_died: [0,4900,com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:4,905,19]
+12-31 06:43:45.739   516  1709 I am_proc_died: [0,4882,com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:2,100,3]
+12-31 06:43:45.741   516  1709 I am_proc_died: [0,4909,com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:5,0,10]
+12-31 06:43:45.802   516   904 I am_kill : [0,4936,com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:6,0,isolated not needed]
+12-31 06:43:45.822   516   531 I am_proc_died: [0,4936,com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:6,0,10]
+Starting: Intent { cmp=com.suriya.wealthline/com.google.androidbrowserhelper.trusted.LauncherActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.suriya.wealthline/com.google.androidbrowserhelper.trusted.LauncherActivity
+TotalTime: 1059
+WaitTime: 1177
+Complete
+== dark-fresh
+    topResumedActivity=ActivityRecord{db3a6f5 u0 com.android.chrome/org.chromium.chrome.browser.customtabs.TranslucentCustomTabActivity t9}
+   "url": "https://wealthline-kappa.vercel.app/",
+   "url": "https://wealthline-kappa.vercel.app/sw.js",
+== share a picture
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by org.conscrypt.NativeLibraryUtil in an unnamed module (file:/home/runner/work/Wealthline/Wealthline/out/apksigner.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 117 ms
+Starting: Intent { cmp=t.s/t.S }
+Status: ok
+LaunchState: COLD
+Activity: com.suriya.wealthline/com.google.androidbrowserhelper.trusted.LauncherActivity
+TotalTime: 736
+WaitTime: 756
+Complete
+opened https://wealthline-kappa.vercel.app/
+== shared-picture
+    topResumedActivity=ActivityRecord{db3a6f5 u0 com.android.chrome/org.chromium.chrome.browser.customtabs.TranslucentCustomTabActivity t9}
+   "url": "https://wealthline-kappa.vercel.app/",
+   "url": "https://wealthline-kappa.vercel.app/sw.js",
+{"full":true,"size":[412,842],"https://wealthline-kappa.vercel.app/shared-file":["image/png",806]}
+== home screen
+== icon
+      topResumedActivity=ActivityRecord{a17df37 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+   "url": "https://wealthline-kappa.vercel.app/",
+   "url": "https://wealthline-kappa.vercel.app/sw.js",
+--------- beginning of main
+12-31 06:43:30.978  4079  4079 D TWALauncherActivity: Using url from Manifest: https://wealthline-kappa.vercel.app/
+12-31 06:44:08.454  5983  5983 D TWALauncherActivity: Using url from Manifest: https://wealthline-kappa.vercel.app/
+12-31 06:44:35.135  5983  5983 D TWALauncherActivity: Using url from Manifest: https://wealthline-kappa.vercel.app/
