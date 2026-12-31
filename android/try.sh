@@ -21,6 +21,7 @@ shot splash 1
 shot light 25
 adb shell cmd uimode night yes
 shot dark 8
+adb logcat -b events -d | grep -E 'wm_(finish|destroy|relaunch|restart)|am_(crash|kill|proc_died)' | grep -E 'chrome|wealthline' | tail -12
 adb shell am force-stop com.android.chrome; adb shell am force-stop $APP
 adb shell am start -W -n $APP/com.google.androidbrowserhelper.trusted.LauncherActivity
 shot dark-fresh 15
@@ -49,17 +50,21 @@ J
 echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="t.s"><uses-sdk android:minSdkVersion="30" android:targetSdkVersion="35"/><application><activity android:name="t.S" android:exported="true"/></application></manifest>' > s/m.xml
 (cd s && javac --release 17 -cp $JAR t/S.java && $BT/d8 --min-api 30 --lib $JAR t/*.class && $BT/aapt2 link -o s.apk --manifest m.xml -I $JAR && zip -q s.apk classes.dex)
 java -jar apksigner.jar sign --ks t.keystore --ks-pass pass:throwaway --out s/ok.apk s/s.apk && adb install -r s/ok.apk
-adb shell am start -W -n t.s/t.S
-shot shared-picture 15
+# Watches the page, and keeps it from tidying the shared picture away before it's counted
 cat > c.mjs <<'J'
 const t = (await (await fetch('http://localhost:9222/json')).json()).find(x => x.type === 'page' && x.url.includes('wealthline'));
 const w = new WebSocket(t.webSocketDebuggerUrl); await new Promise(r => w.onopen = r);
-const expression = `(async()=>{const o={url:location.href,mode:matchMedia('(display-mode: standalone)').matches,full:matchMedia('(display-mode: fullscreen)').matches,size:[innerWidth,innerHeight],caches:{}};for(const k of await caches.keys()){const c=await caches.open(k);for(const r of await c.keys())if(/shar/i.test(r.url+k)){const b=await(await c.match(r)).blob();o.caches[k+' '+r.url]=[b.type,b.size]}}return JSON.stringify(o)})()`;
-w.onmessage = e => { console.log(e.data); process.exit() };
-w.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } }));
-setTimeout(() => process.exit(), 9000);
+w.onmessage = e => { const m = JSON.parse(e.data); if (m.id === 9) { console.log(m.result.result.value); process.exit() } if (m.method === 'Page.frameNavigated') console.log('opened', m.params.frame.url); };
+let n = 0; const send = (method, params, id) => w.send(JSON.stringify({ id: id || ++n, method, params }));
+send('Page.enable'); send('Page.addScriptToEvaluateOnNewDocument', { source: 'Cache.prototype.delete = async () => true' });
+const f = async () => { const o = { full: matchMedia('(display-mode: standalone)').matches, size: [innerWidth, innerHeight] }; const c = await caches.open('wl-share'); for (const r of await c.keys()) { const b = await (await c.match(r)).blob(); o[r.url] = [b.type, b.size]; } return JSON.stringify(o); };
+setTimeout(() => send('Runtime.evaluate', { expression: '(' + f + ')()', awaitPromise: true, returnByValue: true }, 9), 22000);
+setTimeout(() => process.exit(), 30000);
 J
-node c.mjs
+node c.mjs & sleep 3
+adb shell am start -W -n t.s/t.S
+shot shared-picture 15
+wait
 echo "== home screen"
 adb shell input keyevent HOME; sleep 2; adb shell input swipe 500 1900 500 500 200
 shot icon 4

@@ -12,6 +12,7 @@
     <activity
         android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
         android:alwaysRetainTaskState="true"
+        android:configChanges="uiMode|orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|fontScale|locale|layoutDirection"
         android:exported="true"
         android:label="Wealthline">
       <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="@string/launchUrl"/>
