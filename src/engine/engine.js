@@ -351,7 +351,7 @@ const lbill=l=>({n:/EMI$/.test(l.n)?l.n:l.n+' EMI',a:l.emi,d:l.day,m:lwait(l)?Ma
 A.newdebt=()=>sheet(st('What do you owe on?')+list(op('d:credit-card','Credit card','Limit and what you owe','c','addcard'),op('d:hand-coins','Loan','Personal, vehicle, home, study','c','addloan')));
 const billFor=x=>S.bills.find(b=>isLoan(x)?b.loan===x.id:b.card===x.id);
 const lateB=b=>b.m===12&&!b.paid&&!b.skip&&b.d<TODAY;
-const whenB=b=>b.m!==12?`Due ${b.d} ${moN(AM0+b.m)}`:b.d<TODAY?`Was due ${b.d} ${moN(AM0)}`:b.d===TODAY?'Due today':b.d===TODAY+1?'Due tomorrow':`Due ${b.d} ${moN(AM0)}`;
+const whenB=b=>b.m!==12?`Due ${b.d} ${moN(AM0+b.m)}${M0+b.m>11?' '+((AM0+b.m)/12|0):''}`:b.d<TODAY?`Was due ${b.d} ${moN(AM0)}`:b.d===TODAY?'Due today':b.d===TODAY+1?'Due tomorrow':`Due ${b.d} ${moN(AM0)}`;
 const loanInt=l=>(l.how==='simple'&&lwait(l)?Math.min(l.base??l.left,l.left):l.left)*(l.rate||0)/1200;
 /* cards and loans share one row */
 const debtRow=(x,i)=>{const ln=isLoan(x),w=ln&&lwait(x),t=planT(x),p=w?null:ln?1-x.left/x.of:x.lim?x.b/x.lim:null,e=ln?endOf(x):'';
