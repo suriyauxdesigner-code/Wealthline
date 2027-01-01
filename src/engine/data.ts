@@ -193,7 +193,7 @@ export function rows(S: State, uid: string): Rows {
   for (const c of S.cards) {
     if (c.liab) put("liabilities", { id: c.id, account_id: null, name: c.n, type: "credit_card", principal: cents(c.lim || c.b), outstanding_amount: cents(c.b), interest_rate: c.rate ?? 0, monthly_payment: cents(c.min) });
     else put("accounts", { id: c.id, name: c.n, account_group: "credit", type: "credit_card", institution: c.bank || "—", balance: cents(c.b), last4: c.l || null, is_liability_account: true });
-    X.acct[c.id] = pick(c, ["lim", "day", "min", "un", "rate", ...(c.liab ? ["l", "bank"] : [])]);
+    X.acct[c.id] = pick(c, ["lim", "day", "min", "un", "rate", "plan", ...(c.liab ? ["l", "bank"] : [])]);
   }
   for (const l of S.loans) {
     put("liabilities", { id: l.id, account_id: id(l.acct), name: l.n, type: LOAN_BACK[l.type] ?? "other", principal: cents(l.of), outstanding_amount: cents(l.left), interest_rate: l.rate || 0, monthly_payment: cents(l.emi) });
