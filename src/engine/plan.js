@@ -57,26 +57,27 @@ export function accrue(l, today) {
   return n;
 }
 
-/** Month-by-month run of a loan. `pay` is what you pay each month, never less than the EMI once EMIs run. */
-export function run(l, today, { pay = 0, now = false, lump = 0, emi = l.emi || 0 } = {}) {
+/** Month-by-month run of a loan. `pay` is what you pay each month, never less than the EMI once EMIs run. `skip` is how many months pass before `pay` begins. */
+export function run(l, today, { pay = 0, now = false, lump = 0, emi = l.emi || 0, skip = 0 } = {}) {
   l = { ...l };
-  let left = Math.max(0, l.left - lump), int = 0, paid = Math.min(lump, l.left), n = 0;
+  let left = Math.max(0, l.left - lump), int = 0, paid = Math.min(lump, l.left), n = 0, k = 0;
   const path = [left];
   // The first EMI covers the month before it, so interest builds up until a month before the start
   let pre = l.start ? Math.max(0, monthsTo(today, l.start) - 1) : 0;
   while (pre > 0.02 && left > 0.5) {
     const part = Math.min(1, pre), i = grow(l, left, true, part);
     left += i; int += i; pre -= part; n += part;
-    if (now && part === 1) { const p = Math.min(pay, left); left -= p; paid += p; }
+    if (now && part === 1) { const p = k++ < skip ? 0 : Math.min(pay, left); left -= p; paid += p; }
     path.push(left);
   }
   const start = left, each = Math.max(pay, emi);
   if (left > 0.5 && each <= (left * (l.rate || 0)) / 1200) return { never: true, start, int, need: Math.ceil((left * l.rate) / 1200) };
   for (let i = 0; i < 1200 && left > 0.5; i++) {
-    const x = (left * (l.rate || 0)) / 1200, p = Math.min(each, left + x);
+    const x = (left * (l.rate || 0)) / 1200, p = Math.min(k++ < skip ? emi : each, left + x);
     left += x - p; int += x; paid += p; n++;
     path.push(Math.max(0, left));
   }
+  if (left > 0.5) return { never: true, start, int, need: Math.ceil((left * l.rate) / 1200) };
   return { n: Math.ceil(n - 1e-6), int, paid, start, path, end: amOf(today) + Math.ceil(n - 1e-6) };
 }
 
