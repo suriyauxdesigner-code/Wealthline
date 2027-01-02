@@ -157,7 +157,7 @@ const keep=(fn,msg)=>{const b=JSON.stringify(S);fn();save();toast(msg,()=>{S=JSO
 const tx=id=>S.tx.find(t=>t.id===id);
 const choose=(t,o,on,fn,ex='')=>sheet(st(t)+list(...o.map((x,i)=>op(x[0],x[1],x[2]||'',x[3]===on?'r1':'r0','x|'+i)))+ex,s=>$$('.op',s).forEach((b,i)=>b.onclick=e=>{e.stopPropagation();$$('.rad',s).forEach((r,j)=>r.classList.toggle('on',i===j));buzz(8);setTimeout(()=>{closeSheet();fn(o[i][3])},260)}));
 const A={
- go:(n,...a)=>push(n,a.join('|')||undefined),back:()=>pop(),home:()=>root('home'),tab:n=>{if(hist.length===1&&hist[0].n===n)return top().el.scrollTo({top:0,behavior:'smooth'});buzz(6);root(n)},close:()=>closeSheet(),flip:(e,b)=>b.querySelector('.tg').classList.toggle('on')&&buzz(8),
+ go:(n,...a)=>push(n,a.join('|')||undefined),back:()=>pop(),home:()=>root('home'),tab:n=>{if(hist.length===1&&hist[0].n===n)return top().el.scrollTo({top:0,behavior:'smooth'});if(n==='plan')ui.pm=0;buzz(6);root(n)},close:()=>closeSheet(),flip:(e,b)=>b.querySelector('.tg').classList.toggle('on')&&buzz(8),
  hide:()=>{S.hide=!S.hide;save();buzz(8);$$('.pg,.sheet').forEach(p=>p.classList.toggle('hideamt',S.hide));$$('[data-a=hide]').forEach(b=>b.innerHTML=I(S.hide?'eye-slash':'eye',b.classList.contains('ib')?'':'s20'))},
  rs:(c)=>{rsel[S.pending[0].id]=c;buzz(6);refresh()},remember:(_,b)=>{ui.rem=ui.rem===false;b.querySelector('.tg').classList.toggle('on')},rskip:()=>rdone(0),
  ac:(c,b)=>{ui.add.c=c;buzz(6);$$('.pill',b.parentNode).forEach(x=>x.classList.toggle('on',x===b));b.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'})},
