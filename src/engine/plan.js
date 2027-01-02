@@ -58,10 +58,12 @@ export function accrue(l, today) {
 }
 
 /** Month-by-month run of a loan. `pay` is what you pay each month, never less than the EMI once EMIs run. `skip` is how many months pass before `pay` begins. */
-export function run(l, today, { pay = 0, now = false, lump = 0, emi = l.emi || 0, skip = 0 } = {}) {
+export function run(l, today, { pay = 0, now = false, lump = 0, emi = l.emi || 0, skip = 0, cur = false } = {}) {
   l = { ...l };
   let left = Math.max(0, l.left - lump), int = 0, paid = Math.min(lump, l.left), n = 0, k = 0;
   const path = [left];
+  // `cur`: this month's payment is still to come, or counted as if it were
+  if (cur) { const p = Math.min(Math.max(pay, l.start && l.start > today ? 0 : emi), left); left -= p; paid += p; }
   // The first EMI covers the month before it, so interest builds up until a month before the start
   let pre = l.start ? Math.max(0, monthsTo(today, l.start) - 1) : 0;
   while (pre > 0.02 && left > 0.5) {

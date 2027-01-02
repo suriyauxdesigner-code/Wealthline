@@ -75,6 +75,8 @@ const roll = (b: Row, now: number) => {
   const step = ({ "Every month": 1, "Every 3 months": 3, "Every year": 12 } as Record<string, number>)[b.rep || "Every month"] || 0;
   let mo = am(b.due);
   if (mo < now && step) { while (mo < now) mo += step; b.paid = 0; b.skip = false; b.skipm = null; delete b.tx; }
+  // Set for a number of months, and the last one has gone by
+  if (b.until && mo > b.until) return null;
   b.d = Math.min(+b.due.slice(8, 10), 31);
   b.m = mo - now <= 0 ? 12 : mo - now;
   return mo < now ? null : b;
