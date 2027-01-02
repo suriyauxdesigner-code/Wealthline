@@ -46,7 +46,7 @@ export function accrue(l, today) {
     let next = mk(amOf(l.asof) + 1, l.iday), part = 1;
     if (before && next > l.start) { next = l.start; part = gap(l.asof, next) / 30.4375; }
     if (next > today) break;
-    const add = Math.round(grow(l, l.left, before, part) * 100) / 100;
+    const add = Math.round(grow(l, l.left, before || !!l.pay, part) * 100) / 100;
     l.left = Math.round((l.left + add) * 100) / 100;
     l.of = Math.max(l.of || 0, l.left);
     l.added = Math.round(((l.added || 0) + add) * 100) / 100;

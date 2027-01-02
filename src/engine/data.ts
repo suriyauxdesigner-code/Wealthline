@@ -197,7 +197,7 @@ export function rows(S: State, uid: string): Rows {
   }
   for (const l of S.loans) {
     put("liabilities", { id: l.id, account_id: id(l.acct), name: l.n, type: LOAN_BACK[l.type] ?? "other", principal: cents(l.of), outstanding_amount: cents(l.left), interest_rate: l.rate || 0, monthly_payment: cents(l.emi) });
-    X.loan[l.id] = pick(l, ["s", "day", "paid", "start", "ten", "how", "base", "asof", "iday", "added", "grew", "ae", "plan", "began"]);
+    X.loan[l.id] = pick(l, ["s", "day", "paid", "start", "ten", "how", "base", "asof", "iday", "added", "grew", "ae", "plan", "began", "pay", "due"]);
   }
   for (const h of S.hold) {
     X.hold[h.id] = pick(h, ["sip", "rate", "mat", "s", "c"]);
